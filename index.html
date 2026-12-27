@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gameshow</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cartoon / Strip Lettertypes: Bangers + Comic Neue -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome klassieke iconen -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <!-- Leaflet voor Speld op de kaart -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- PeerJS voor telefoons op verschillende apparaten -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --ink: #111827;
+            --bg-cream: #fff8dc;
+        }
+        body {
+            font-family: 'Comic Neue', sans-serif;
+            background-color: var(--bg-cream);
+            background-image: radial-gradient(rgba(17, 24, 39, 0.14) 1.6px, transparent 1.6px);
+            background-size: 18px 18px;
+            color: var(--ink);
+            min-height: 100vh;
+        }
+        h1, h2, h3, h4, .font-show {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.05em;
+        }
+        .show-card {
+            background: #fffcf7;
+            border: 3.5px solid var(--ink);
+            box-shadow: 6px 6px 0 var(--ink);
+            border-radius: 1.5rem;
+        }
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            border-radius: 1rem;
+            border: 3px solid var(--ink);
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.06em;
+            font-weight: 400;
+        }
+        .btn-3d:hover {
+            transform: translate(-1px, -1px);
+        }
+        .btn-3d:active {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0 var(--ink) !important;
+        }
+        .btn-primary { background: #fb923c; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
+        .btn-teal    { background: #22d3ee; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
+        .btn-violet  { background: #c084fc; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
+        .btn-amber   { background: #fde047; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
+        .btn-danger  { background: #fb7185; color: #fff;    box-shadow: 4px 4px 0 var(--ink); }
+        .btn-green   { background: #4ade80; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
+
+        @keyframes scanFormats {
+            0%   { transform: translate(0px, 0px) rotate(-10deg); }
+            16%  { transform: translate(56px, -6px) rotate(6deg); }
+            33%  { transform: translate(112px, 0px) rotate(-6deg); }
+            50%  { transform: translate(168px, -6px) rotate(10deg); }
+            66%  { transform: translate(112px, 6px) rotate(-8deg); }
+            83%  { transform: translate(56px, 4px) rotate(6deg); }
+            100% { transform: translate(0px, 0px) rotate(-10deg); }
+        }
+        .animate-scan-formats { animation: scanFormats 5.5s ease-in-out infinite; }
+        .leaflet-control-zoom { display: none !important; }
+
+        @keyframes phoneFloat {
+            0%, 100% { transform: rotate(-7deg) translateY(0px); }
+            50%      { transform: rotate(-5deg) translateY(-10px); }
+        }
+        .quiz-phone { animation: phoneFloat 4s ease-in-out infinite; }
+        @keyframes phoneSlide {
+            0%, 18%  { opacity: 1; transform: translateY(0); }
+            20%, 98% { opacity: 0; transform: translateY(10px); }
+            100%     { opacity: 0; transform: translateY(10px); }
+        }
+        .phone-slide { position: absolute; inset: 0; opacity: 0; animation: phoneSlide 15s infinite; }
+        .phone-slide-1 { animation-delay: 0s; }
+        .phone-slide-2 { animation-delay: 3s; }
+        .phone-slide-3 { animation-delay: 6s; }
+        .phone-slide-4 { animation-delay: 9s; }
+        .phone-slide-5 { animation-delay: 12s; }
+
+        /* Cartoon Samurai Bloedspetter + Slash */
+        @keyframes slashStrike {
+            0%   { opacity: 0; transform: scale(0.4) rotate(-22deg) translateX(-40px); }
+            20%  { opacity: 1; transform: scale(1.15) rotate(-8deg) translateX(0); }
+            80%  { opacity: 1; transform: scale(1.02) rotate(-6deg) translateX(0); }
+            100% { opacity: 0; transform: scale(1.25) rotate(0deg) translateX(20px); }
+        }
+        @keyframes splashPop {
+            0%   { opacity: 0; transform: scale(0.2) rotate(-12deg); }
+            22%  { opacity: 1; transform: scale(1.18) rotate(3deg); }
+            75%  { opacity: 1; transform: scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: scale(1.3) rotate(6deg); }
+        }
+        .steal-splash-anim { animation: splashPop 2.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+        .steal-slash-anim  { animation: slashStrike 2.4s ease-out forwards; }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+    <!-- Globale melding -->
+    <div id="global-error-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-600 text-white px-5 py-3 rounded-2xl border-2 border-gray-900 shadow-[4px_4px_0_#111827] font-bold text-sm"></div>
+
+    <!-- Cartoon Steel-Splash Overlay (Host + Spelers) -->
+    <div id="steal-splash-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-black/35 px-4">
+        <div class="relative flex items-center justify-center steal-splash-anim">
+            <svg viewBox="0 0 420 260" class="w-[340px] sm:w-[460px] drop-shadow-[0_10px_0_#111827]" xmlns="http://www.w3.org/2000/svg">
+                <path d="M210,28 L234,82 L292,58 L272,114 L348,104 L298,148 L374,182 L294,194 L322,242 L248,214 L212,254 L182,212 L106,240 L132,190 L52,180 L124,142 L74,98 L148,112 L134,54 L188,82 Z" fill="#dc2626" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+                <circle cx="84" cy="64" r="14" fill="#ef4444" stroke="#111827" stroke-width="4"/>
+                <circle cx="348" cy="74" r="11" fill="#b91c1c" stroke="#111827" stroke-width="4"/>
+                <circle cx="378" cy="222" r="16" fill="#ef4444" stroke="#111827" stroke-width="4"/>
+                <circle cx="48" cy="218" r="10" fill="#991b1b" stroke="#111827" stroke-width="4"/>
+                <path d="M25,212 L398,44 L406,60 L33,228 Z" fill="#fff1f2" stroke="#111827" stroke-width="4" class="steal-slash-anim"/>
+            </svg>
+            <div id="steal-splash-label" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                <div class="text-xs font-bold uppercase tracking-widest text-yellow-200 drop-shadow-[2px_2px_0_#111827]">GESTOLEN!</div>
+                <div id="steal-splash-text" class="font-show text-4xl sm:text-6xl text-red-600 leading-none" style="-webkit-text-stroke: 2.5px #111827; text-shadow: 4px 4px 0 #111827;">SPELER -50</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-yellow-300/95 backdrop-blur-md border-b-4 border-gray-900 px-3 sm:px-4 py-2.5 sm:py-3">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <button onclick="app.showView('home')" class="flex items-center gap-2 text-left group">
+                <svg viewBox="0 0 76 68" class="w-12 h-11 sm:w-14 sm:h-12 shrink-0 group-hover:rotate-6 transition" xmlns="http://www.w3.org/2000/svg" aria-label="1-2-3 Podium Logo">
+                    <rect x="10" y="38" width="18" height="24" rx="2" fill="#111827"/>
+                    <rect x="30" y="24" width="18" height="38" rx="2" fill="#111827"/>
+                    <rect x="50" y="42" width="18" height="20" rx="2" fill="#111827"/>
+                    <rect x="6" y="34" width="18" height="24" rx="2" fill="#22d3ee" stroke="#111827" stroke-width="3.5"/>
+                    <rect x="26" y="20" width="18" height="38" rx="2" fill="#fde047" stroke="#111827" stroke-width="3.5"/>
+                    <rect x="46" y="38" width="18" height="20" rx="2" fill="#c084fc" stroke="#111827" stroke-width="3.5"/>
+                    <path d="M28 16 L26 9 L31.5 13 L35 7 L38.5 13 L44 9 L42 16 Z" fill="#fde047" stroke="#111827" stroke-width="2.3" stroke-linejoin="round"/>
+                    <text x="15" y="32" text-anchor="middle" font-family="Comic Neue, sans-serif" font-weight="700" font-size="6.2" fill="#111827">TWEE</text>
+                    <text x="35" y="18.5" text-anchor="middle" font-family="Comic Neue, sans-serif" font-weight="700" font-size="6.2" fill="#111827">EEN</text>
+                    <text x="55" y="36" text-anchor="middle" font-family="Comic Neue, sans-serif" font-weight="700" font-size="6.2" fill="#111827">DRIE</text>
+                    <text x="15" y="51" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="13" fill="#111827">2</text>
+                    <text x="35" y="43" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="17" fill="#111827">1</text>
+                    <text x="55" y="53" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="12" fill="#111827">3</text>
+                </svg>
+                <div>
+                    <div class="font-show text-2xl sm:text-3xl leading-none text-gray-900 tracking-wide">Gameshow</div>
+                    <div class="text-[10px] sm:text-[11px] font-bold text-gray-800 uppercase tracking-wider">Live Quiz Studio</div>
+                </div>
+            </button>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="app.showView('home')" class="btn-3d btn-amber px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Home</span></button>
+                <button onclick="app.showView('dashboard')" class="btn-3d btn-violet px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base">Host Dashboard</button>
+                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base items-center gap-1.5">
+                    <i class="fa-solid fa-play"></i> <span>Hervat Live</span>
+                </button>
+                <button onclick="app.showView('player-join')" class="btn-3d btn-teal px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base">Deelnemen</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Inklapbare Live Tussenstand -->
+    <aside id="leaderboard-drawer" class="hidden fixed top-20 right-0 z-40 flex items-start transition-transform duration-300 translate-x-[calc(100%-3.25rem)]">
+        <button onclick="app.toggleLeaderboard()" id="leaderboard-tab" class="bg-yellow-300 text-gray-900 font-show px-2.5 py-4 rounded-l-2xl border-2 border-r-0 border-gray-900 shadow-[-3px_3px_0_#111827] flex flex-col items-center gap-1">
+            <span class="text-lg"><i class="fa-solid fa-trophy"></i></span>
+            <span class="text-sm tracking-wider uppercase" style="writing-mode: vertical-rl;">Stand</span>
+        </button>
+        <div class="w-72 max-w-[80vw] bg-[#fffcf7] border-4 border-gray-900 rounded-bl-2xl shadow-[-6px_6px_0_#111827] p-4 max-h-[75vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-show text-2xl text-orange-600">Live Tussenstand</h3>
+                <button onclick="app.toggleLeaderboard()" class="text-xs font-bold text-gray-600 hover:text-gray-900 px-2 py-1">Sluit</button>
+            </div>
+            <div id="leaderboard-list" class="space-y-2 text-sm"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 py-6 pb-20">
+        <!-- VIEW: HOME -->
+        <section id="view-home" class="space-y-6">
+            <div class="show-card p-5 sm:p-10 bg-gradient-to-br from-yellow-100 via-orange-50 to-pink-50">
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="text-center md:text-left">
+                        <div class="relative inline-block mb-5 -rotate-2 skew-x-[-10deg]">
+                            <span class="absolute -inset-x-3 -inset-y-1 bg-yellow-300 border-2 border-gray-900 shadow-[3px_3px_0_#111827] rounded-sm"></span>
+                            <span class="relative block font-show text-lg sm:text-xl text-gray-900 uppercase tracking-wider px-2">Welkom bij de show</span>
+                        </div>
+                        <h1 class="font-show text-4xl sm:text-6xl lg:text-7xl text-orange-500 drop-shadow-[3px_3px_0_#111827] mb-3 leading-tight">Maak &amp; Speel jouw eigen Gameshow!</h1>
+                        <p class="text-gray-800 text-sm sm:text-lg max-w-xl mx-auto md:mx-0 mb-6 sm:mb-8 font-bold">
+                            Bouw complete quizzen met rondes, sliders, kaarten en snelheidsrondes. Deel de QR-code en speel live mee vanaf elke telefoon!
+                        </p>
+                        <div class="flex flex-col sm:flex-row items-stretch justify-center md:justify-start gap-3 sm:gap-4 w-full max-w-md mx-auto md:mx-0 md:max-w-none">
+                            <button onclick="app.showView('dashboard')" class="btn-3d btn-primary flex-1 px-5 py-3.5 sm:py-4 text-xl sm:text-2xl flex items-center justify-center gap-3 whitespace-nowrap">
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-yellow-300 border-2 border-gray-900 flex items-center justify-center text-gray-900 shadow-[2px_2px_0_#111827]"><i class="fa-solid fa-crown text-base sm:text-lg"></i></span>
+                                Start als Host
+                            </button>
+                            <button onclick="app.showView('player-join')" class="btn-3d btn-teal flex-1 px-5 py-3.5 sm:py-4 text-xl sm:text-2xl flex items-center justify-center gap-3 whitespace-nowrap">
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-white border-2 border-gray-900 flex items-center justify-center text-gray-900 shadow-[2px_2px_0_#111827]"><i class="fa-solid fa-gamepad text-base sm:text-lg"></i></span>
+                                Speel Mee
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center py-4">
+                        <div class="quiz-phone relative w-[240px] sm:w-[290px] h-[470px] sm:h-[550px] bg-gray-900 rounded-[2.75rem] sm:rounded-[3rem] p-2.5 sm:p-3 border-4 border-gray-900 shadow-[10px_10px_0_rgba(17,24,39,0.28)]">
+                            <div class="absolute -left-[7px] top-24 w-[5px] h-10 bg-gray-800 rounded-l-md"></div>
+                            <div class="absolute -left-[7px] top-36 w-[5px] h-14 bg-gray-800 rounded-l-md"></div>
+                            <div class="absolute -right-[7px] top-32 w-[5px] h-16 bg-gray-800 rounded-r-md"></div>
+                            <div class="relative w-full h-full bg-[#fffcf7] rounded-[2.4rem] overflow-hidden flex flex-col border-2 border-gray-800">
+                                <div class="flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-bold text-gray-900 bg-yellow-200/80 border-b-2 border-gray-900">
+                                    <span>19:42</span>
+                                    <div class="w-20 h-5 bg-gray-900 rounded-full"></div>
+                                    <div class="flex items-center gap-1">
+                                        <i class="fa-solid fa-wifi text-[10px]"></i>
+                                        <i class="fa-solid fa-battery-full text-xs"></i>
+                                    </div>
+                                </div>
+                                <div class="relative flex-1 p-4">
+                                    <div class="phone-slide phone-slide-1 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-amber-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Multiple Choice</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Wat is de hoofdstad van Nederland?</div>
+                                        </div>
+                                        <div class="space-y-2.5 my-4">
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-emerald-300 shadow-[3px_3px_0_#111827] font-bold text-sm flex items-center justify-between">
+                                                <span>A. Amsterdam</span>
+                                                <i class="fa-solid fa-circle-check text-emerald-900 text-lg"></i>
+                                            </div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">B. Rotterdam</div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">C. Utrecht</div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">D. Den Haag</div>
+                                        </div>
+                                        <div class="text-center font-show text-xl text-emerald-700">+100 ptn!</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-2 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-cyan-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Slider</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Hoeveel inwoners heeft Leiden?</div>
+                                        </div>
+                                        <div class="my-6 text-center space-y-4">
+                                            <div class="font-show text-5xl text-orange-500 drop-shadow-[2px_2px_0_#111827]">130.000</div>
+                                            <div class="w-full h-4 bg-gray-200 rounded-full border-2 border-gray-900 relative">
+                                                <div class="h-full w-2/3 bg-orange-400 rounded-full"></div>
+                                                <div class="w-6 h-6 bg-yellow-300 border-2 border-gray-900 rounded-full absolute top-1/2 -translate-y-1/2 left-2/3 -translate-x-1/2 shadow-[2px_2px_0_#111827]"></div>
+                                            </div>
+                                        </div>
+                                        <div class="p-3 rounded-xl border-2 border-gray-900 bg-cyan-300 shadow-[3px_3px_0_#111827] text-center font-show text-lg">Bevestig getal</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-3 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-sky-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Speld op de kaart</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Waar ligt Leiden?</div>
+                                        </div>
+                                        <div class="relative flex-1 my-3 rounded-2xl border-2 border-gray-900 overflow-hidden bg-[#aadaff]">
+                                            <svg viewBox="0 0 240 240" class="w-full h-full">
+                                                <path d="M85,0 L240,0 L240,240 L20,240 C35,190 55,130 85,0 Z" fill="#e9f5db" stroke="#111827" stroke-width="2"/>
+                                                <circle cx="118" cy="112" r="24" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="2" stroke-dasharray="4 3"/>
+                                                <circle cx="118" cy="112" r="6" fill="#ef4444" stroke="#111827" stroke-width="2"/>
+                                            </svg>
+                                        </div>
+                                        <div class="text-center font-show text-lg text-emerald-700">Raak! Binnen 2 km</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-4 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-rose-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Snelheidsronde</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Wie drukt het snelst?!</div>
+                                        </div>
+                                        <div class="flex flex-col items-center justify-center my-6">
+                                            <div class="w-32 h-32 rounded-full bg-rose-500 border-4 border-gray-900 shadow-[0_8px_0_#111827] flex items-center justify-center text-white font-show text-4xl">BUZZ!</div>
+                                        </div>
+                                        <div class="text-center font-show text-xl text-rose-600"><i class="fa-solid fa-bolt"></i> Snelste +100 ptn!</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-5 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-purple-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Open vraag</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Noem een kleur van de regenboog</div>
+                                        </div>
+                                        <div class="space-y-3 my-6">
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-base">Turquoise!</div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-emerald-300 shadow-[3px_3px_0_#111827] text-center font-show text-lg">Verstuur antwoord</div>
+                                        </div>
+                                        <div class="text-center font-bold text-xs text-gray-500 uppercase">Host beoordeelt live</div>
+                                    </div>
+                                </div>
+                                <div class="pb-3 pt-1 flex justify-center">
+                                    <div class="w-28 h-1.5 bg-gray-900 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: HOST DASHBOARD -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <div id="dashboard-resume-banner" class="hidden show-card p-4 sm:p-5 !bg-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                    <div class="text-xs font-bold uppercase text-emerald-950"><i class="fa-solid fa-tower-broadcast mr-1"></i> Actieve Livequiz gevonden</div>
+                    <div id="dashboard-resume-meta" class="font-show text-2xl text-gray-900">Kamer 000000 • Vraag 1/1</div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="app.resumeLiveSession()" class="btn-3d btn-green px-5 py-2 text-base">Hervat Livequiz</button>
+                    <button onclick="app.clearLiveSession()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold text-rose-700 hover:bg-rose-50">Beëindig sessie</button>
+                </div>
+            </div>
+
+            <div class="show-card p-5 sm:p-6 !bg-indigo-100">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="font-show text-3xl text-indigo-900">Mijn Quizzen</h2>
+                    <button onclick="app.createNewQuiz()" class="btn-3d btn-violet px-4 py-2 text-base">+ Nieuwe quiz</button>
+                </div>
+                <div id="quiz-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <div id="active-quiz-settings" class="show-card p-5 sm:p-6 !bg-emerald-100 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-show text-3xl text-emerald-900">Actieve Quiz Instellingen</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="dashboard-resume-inline-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-amber px-4 py-2.5 text-base">Hervat Livequiz</button>
+                        <button onclick="app.startLiveLobby(app.activeQuizId)" class="btn-3d btn-green px-5 py-2.5 text-base">Start Lobby</button>
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Quiz Titel</label>
+                        <input id="setting-title" type="text" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Speelformat</label>
+                        <select id="setting-mode" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                            <option value="individual">Ieder voor zich</option>
+                            <option value="teams">Teams</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Beschrijving</label>
+                        <input id="setting-desc" type="text" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold" placeholder="Korte uitleg voor de spelers">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Standaard tijdslimiet (sec, 0 = geen)</label>
+                        <input id="setting-timer" type="number" min="0" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                    </div>
+                </div>
+            </div>
+
+            <div class="show-card p-5 sm:p-6 !bg-amber-100 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-show text-3xl text-amber-900">Rondes beheren</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <input id="new-round-name" type="text" placeholder="Naam van de ronde" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">
+                        <select id="new-round-format" onchange="app.renderRoundDraftPreview()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold"></select>
+                        <button onclick="app.addRound()" class="btn-3d btn-amber px-4 py-2 text-base">+ Ronde</button>
+                    </div>
+                </div>
+                <div id="new-round-preview" class="bg-white/90 border-2 border-gray-900 rounded-2xl p-3.5 text-xs font-bold text-gray-800 space-y-2"></div>
+                <div id="rounds-list" class="space-y-4"></div>
+            </div>
+
+            <div class="show-card p-5 sm:p-6 !bg-sky-100 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-show text-3xl text-sky-900">Alle Vragen</h2>
+                    <button onclick="app.openQuestionEditor(null)" class="btn-3d btn-primary px-4 py-2 text-base">+ Losse vraag</button>
+                </div>
+                <div id="questions-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW: QUESTION EDITOR -->
+        <section id="view-question-editor" class="hidden max-w-3xl mx-auto">
+            <div class="show-card p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 id="editor-heading" class="font-show text-3xl text-orange-600">Vraag bewerken</h2>
+                    <button onclick="app.showView('dashboard')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-gray-200 text-xs font-bold">← Terug</button>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Format</label>
+                        <select id="ed-format" onchange="app.renderEditorFormatFields()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Ronde</label>
+                        <input id="ed-round" type="text" placeholder="Bijv. Ronde 1" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Punten</label>
+                        <input id="ed-points" type="number" value="100" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 bg-amber-50 border-2 border-gray-900 rounded-xl p-3">
+                    <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
+                        <input id="ed-timer-enabled" type="checkbox" checked onchange="app.toggleEditorTimerInput()" class="w-4 h-4 accent-orange-500">
+                        <span>Tijdslimiet inschakelen</span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold uppercase text-gray-700">Seconden:</label>
+                        <input id="ed-timer-sec" type="number" min="5" value="30" class="w-24 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-bold text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Vraagtekst</label>
+                    <input id="ed-text" type="text" placeholder="Typ hier je vraag..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                </div>
+                <div id="ed-format-fields" class="space-y-3"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="app.showView('dashboard')" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-gray-200 font-bold text-sm">Annuleer</button>
+                    <button onclick="app.saveQuestionFromEditor()" class="btn-3d btn-teal px-6 py-2 text-lg">Opslaan</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: HOST LOBBY -->
+        <section id="view-host-lobby" class="hidden space-y-6">
+            <div class="show-card p-6 sm:p-8 text-center space-y-4 bg-gradient-to-br from-indigo-100 to-yellow-100">
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-900">Kamercode</div>
+                <div id="lobby-room-code" class="font-show text-6xl sm:text-7xl text-indigo-900 tracking-widest drop-shadow-[2px_2px_0_#fde047]">000000</div>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-6 pt-2">
+                    <div id="lobby-qr-box" class="bg-white p-3 rounded-2xl border-[3px] border-gray-900 shadow-[4px_4px_0_#111827]"></div>
+                    <div class="w-full max-w-sm space-y-2 text-left">
+                        <label class="block text-xs font-bold uppercase text-indigo-900">Deelnamelink / QR URL</label>
+                        <div class="flex gap-2">
+                            <input id="lobby-qr-url" type="text" oninput="app.renderLobbyQR()" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
+                            <button onclick="app.renderLobbyQR()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-indigo-600 text-white text-xs font-bold">Update QR</button>
+                        </div>
+                        <button onclick="app.startGame()" class="btn-3d btn-teal w-full py-3 mt-2 text-xl">Start Spel</button>
+                    </div>
+                </div>
+                <div class="border-t-2 border-gray-900/20 pt-4 text-left">
+                    <div class="font-show text-2xl text-indigo-900 mb-2">Spelers in de lobby (<span id="lobby-player-count">0</span>)</div>
+                    <div id="lobby-players-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: HOST GAME -->
+        <section id="view-host-game" class="hidden space-y-6">
+            <div class="show-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div id="hg-round" class="text-xs font-bold uppercase text-amber-800">Ronde</div>
+                        <div class="flex items-center gap-3">
+                            <div id="hg-progress" class="font-show text-2xl text-indigo-900">Vraag 1/1</div>
+                            <div id="hg-timer-badge" class="hidden px-3 py-1 rounded-full border-2 border-gray-900 bg-orange-300 font-show text-xl">30s</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="app.showView('dashboard')" class="px-3.5 py-2 rounded-xl border-2 border-gray-900 bg-violet-200 font-bold text-sm">Menu</button>
+                        <button onclick="app.prevQuestion()" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-gray-200 font-bold text-sm">← Vorige</button>
+                        <button onclick="app.toggleRevealAnswer()" id="hg-reveal-btn" class="btn-3d btn-amber px-5 py-2 text-base"><i class="fa-solid fa-eye mr-1"></i> Onthul antwoord</button>
+                        <button onclick="app.nextQuestion()" class="btn-3d btn-primary px-5 py-2 text-base">Volgende vraag →</button>
+                    </div>
+                </div>
+                <h2 id="hg-question-text" class="font-show text-3xl sm:text-5xl text-gray-900">Vraagtekst</h2>
+                <div id="hg-media-box" class="hidden"></div>
+                <div id="hg-question-body" class="space-y-4"></div>
+                <div id="hg-reveal-banner" class="hidden bg-emerald-200 border-4 border-gray-900 shadow-[4px_4px_0_#111827] rounded-2xl p-4 text-center">
+                    <div class="text-xs font-bold uppercase text-emerald-900">Juiste antwoord</div>
+                    <div id="hg-reveal-text" class="font-show text-3xl sm:text-4xl text-emerald-950 mt-1"></div>
+                </div>
+                <div class="border-t-2 border-gray-900/20 pt-4">
+                    <h3 class="font-show text-2xl text-orange-600 mb-3">Binnenkomende antwoorden &amp; Scorebeheer</h3>
+                    <div id="hg-answers-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: PLAYER JOIN -->
+        <section id="view-player-join" class="hidden max-w-md mx-auto">
+            <div class="show-card p-6 space-y-4 text-center">
+                <h2 class="font-show text-4xl text-teal-700">Doe mee met de Gameshow!</h2>
+                <div>
+                    <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Kamercode</label>
+                    <input id="join-code" type="text" maxlength="6" placeholder="123456" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-show text-3xl uppercase tracking-widest bg-yellow-50">
+                </div>
+                <div>
+                    <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Jouw naam / Teamnaam</label>
+                    <input id="join-name" type="text" placeholder="Bijv. Team Bliksem" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-bold">
+                </div>
+                <button onclick="app.joinAsPlayer()" class="btn-3d btn-teal w-full py-4 text-2xl">Deelnemen</button>
+            </div>
+        </section>
+
+        <!-- VIEW: PLAYER GAME -->
+        <section id="view-player-game" class="hidden max-w-xl mx-auto">
+            <div class="show-card p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="pg-room-badge" class="bg-cyan-200 border-2 border-gray-900 text-gray-900 font-bold text-xs px-3 py-1 rounded-full">Kamer</span>
+                    <span id="pg-timer-badge" class="hidden bg-orange-300 border-2 border-gray-900 text-gray-900 font-show text-lg px-3 py-0.5 rounded-full">30s</span>
+                    <span id="pg-player-badge" class="font-show text-orange-600 text-xl">Speler</span>
+                </div>
+                <div id="pg-content" class="space-y-4"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const FORMAT_LABELS = {
+            mc: 'Multiple Choice',
+            open: 'Open vraag',
+            slider: 'Slider',
+            slider_steal: 'Slider & Steel',
+            speed_round: 'Snelheidsronde',
+            map_pin: 'Speld op de kaart',
+            order: 'Juiste volgorde',
+            team_nominee: 'Team: Kandidaat nomineren'
+        };
+
+        const PEER_CONFIG = {
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:stun2.l.google.com:19302' },
+                    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+                ]
+            }
+        };
+
+        window.app = {
+            quizzes: [],
+            activeQuizId: null,
+            editingQuestionId: null,
+            currentView: 'home',
+            roomCode: null,
+            players: [],
+            currentQuestionIndex: 0,
+            liveStarted: false,
+            channel: null,
+            peer: null,
+            peerConns: [],
+            playerConn: null,
+            playerId: null,
+            playerName: null,
+            _lastRenderedQKey: null,
+            _lastPlayerQuestion: null,
+            _lastPlayerRevealed: false,
+            _lastPlayerAnswer: null,
+            _joinAckReceived: false,
+            _joinRetryTimer: null,
+            _peerConnecting: false,
+            _scoredQuestions: new Set(),
+            _stealUsedQuestions: new Set(),
+            _stealEligiblePlayerId: null,
+            _stealPointsForQuestion: 0,
+            _stealSelectedVictimId: null,
+            _pendingMediaUpload: null,
+            _roundDrafts: {},
+            _playerOrderList: [],
+            _dragOrderIdx: null,
+            _hostTimerInterval: null,
+            _hostTimeLeft: 0,
+            _playerTimerInterval: null,
+            _playerTimeLeft: 0,
+            editorMap: null,
+            editorMarker: null,
+            editorCircle: null,
+            hostRevealMap: null,
+            playerMap: null,
+            playerMarker: null,
+            leaderboardOpen: false,
+            answerRevealed: false,
+
+            init() {
+                try {
+                    const saved = localStorage.getItem('gameshow_quizzes');
+                    if (saved) this.quizzes = JSON.parse(saved);
+                } catch (e) { this.quizzes = []; }
+
+                if (!this.quizzes.length) {
+                    this.quizzes = [{
+                        id: 'q_' + Date.now(),
+                        title: 'Voorbeeld Gameshow',
+                        description: 'Een gezellige quiz om direct te starten!',
+                        mode: 'teams',
+                        defaultTimer: 30,
+                        rounds: [{ id: 'r1', name: 'Ronde 1', format: 'mc' }],
+                        questions: [{
+                            id: 'qu1',
+                            round: 'Ronde 1',
+                            format: 'mc',
+                            text: 'Wat is de hoofdstad van Nederland?',
+                            points: 100,
+                            timerEnabled: true,
+                            timerSec: 30,
+                            options: ['Amsterdam', 'Rotterdam', 'Utrecht', 'Den Haag'],
+                            correctIndex: 0
+                        }]
+                    }];
+                    this.saveQuizzes();
+                }
+                this.activeQuizId = this.quizzes[0].id;
+                this.loadSavedHostSession();
+                this.populateFormatSelects();
+                this.renderRoundDraftPreview();
+                this.renderDashboard();
+                this.updateResumeUI();
+
+                const params = new URLSearchParams(window.location.search);
+                const urlCode = params.get('code');
+                const urlPid = params.get('pid');
+                const urlName = params.get('name');
+                const savedSession = this.getSavedPlayerSession();
+
+                if (urlCode && urlPid && urlName) {
+                    this.rejoinAsPlayer(urlCode, urlPid, urlName);
+                } else if (urlCode && savedSession && savedSession.code === urlCode) {
+                    this.rejoinAsPlayer(savedSession.code, savedSession.playerId, savedSession.name);
+                } else if (savedSession && savedSession.code && savedSession.playerId) {
+                    this.rejoinAsPlayer(savedSession.code, savedSession.playerId, savedSession.name);
+                } else if (urlCode) {
+                    const codeInput = document.getElementById('join-code');
+                    if (codeInput) codeInput.value = urlCode;
+                    this.showView('player-join');
+                } else {
+                    this.showView('home');
+                }
+
+                window.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && this.peer && this.peer.disconnected && !this.peer.destroyed) {
+                        try { this.peer.reconnect(); } catch (e) {}
+                    }
+                    if (!document.hidden && this.currentView === 'player-game' && this.roomCode) {
+                        this.sendPlayerSync();
+                    }
+                });
+                window.addEventListener('pageshow', () => {
+                    if (this.currentView === 'player-game' && this.roomCode) this.sendPlayerSync();
+                });
+                window.addEventListener('online', () => {
+                    if (this.peer && this.peer.disconnected && !this.peer.destroyed) {
+                        try { this.peer.reconnect(); } catch (e) {}
+                    }
+                    if (this.currentView === 'player-game' && this.roomCode) this.sendPlayerSync();
+                });
+            },
+
+            saveQuizzes() {
+                try { localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes)); } catch (e) {}
+            },
+
+            saveHostSession() {
+                if (!this.roomCode) return;
+                try {
+                    localStorage.setItem('gameshow_host_session', JSON.stringify({
+                        roomCode: this.roomCode,
+                        quizId: this.activeQuizId,
+                        players: this.players,
+                        currentQuestionIndex: this.currentQuestionIndex,
+                        liveStarted: this.liveStarted,
+                        answerRevealed: this.answerRevealed,
+                        scoredQuestions: Array.from(this._scoredQuestions || []),
+                        stealUsedQuestions: Array.from(this._stealUsedQuestions || [])
+                    }));
+                } catch (e) {}
+                this.updateResumeUI();
+            },
+
+            loadSavedHostSession() {
+                try {
+                    const raw = localStorage.getItem('gameshow_host_session');
+                    if (!raw) return;
+                    const s = JSON.parse(raw);
+                    if (!s || !s.roomCode) return;
+                    this.roomCode = String(s.roomCode);
+                    if (s.quizId && this.quizzes.some(q => q.id === s.quizId)) this.activeQuizId = s.quizId;
+                    this.players = Array.isArray(s.players) ? s.players : [];
+                    this.currentQuestionIndex = Number(s.currentQuestionIndex) || 0;
+                    this.liveStarted = Boolean(s.liveStarted);
+                    this.answerRevealed = Boolean(s.answerRevealed);
+                    this._scoredQuestions = new Set(Array.isArray(s.scoredQuestions) ? s.scoredQuestions : []);
+                    this._stealUsedQuestions = new Set(Array.isArray(s.stealUsedQuestions) ? s.stealUsedQuestions : []);
+                } catch (e) {}
+            },
+
+            clearLiveSession() {
+                try { localStorage.removeItem('gameshow_host_session'); } catch (e) {}
+                this.roomCode = null;
+                this.players = [];
+                this.peerConns = [];
+                this.currentQuestionIndex = 0;
+                this.liveStarted = false;
+                this.answerRevealed = false;
+                this._scoredQuestions = new Set();
+                this._stealUsedQuestions = new Set();
+                clearInterval(this._hostTimerInterval);
+                try { if (this.peer) this.peer.destroy(); } catch (e) {}
+                this.peer = null;
+                try { if (this.channel) this.channel.close(); } catch (e) {}
+                this.channel = null;
+                this.updateResumeUI();
+                this.showNotice('Actieve live-sessie beëindigd.');
+            },
+
+            updateResumeUI() {
+                const hasSession = Boolean(this.roomCode);
+                const headerBtn = document.getElementById('header-resume-btn');
+                const banner = document.getElementById('dashboard-resume-banner');
+                const inlineBtn = document.getElementById('dashboard-resume-inline-btn');
+                const meta = document.getElementById('dashboard-resume-meta');
+
+                if (headerBtn) {
+                    headerBtn.classList.toggle('hidden', !hasSession);
+                    headerBtn.classList.toggle('flex', hasSession);
+                }
+                if (banner) banner.classList.toggle('hidden', !hasSession);
+                if (inlineBtn) inlineBtn.classList.toggle('hidden', !hasSession);
+
+                if (hasSession && meta) {
+                    const quiz = this.getActiveQuiz();
+                    const total = (quiz?.questions || []).length;
+                    const statusText = this.liveStarted
+                        ? `Vraag ${Math.min(this.currentQuestionIndex + 1, Math.max(total, 1))}/${Math.max(total, 1)}`
+                        : 'In de lobby';
+                    meta.textContent = `Kamer ${this.roomCode} • ${statusText} • ${this.players.length} spelers`;
+                }
+            },
+
+            resumeLiveSession() {
+                if (!this.roomCode) {
+                    this.showNotice('Er is geen actieve livequiz om te hervatten.', true);
+                    return;
+                }
+                if (!this.peer || this.peer.destroyed) this.initHostNetwork();
+                if (this.liveStarted) {
+                    this.showView('host-game');
+                    this.broadcastCurrentQuestion();
+                } else {
+                    document.getElementById('lobby-room-code').textContent = this.roomCode;
+                    document.getElementById('lobby-qr-url').value = window.location.href.split('?')[0] + '?code=' + this.roomCode;
+                    this.renderLobbyPlayers();
+                    this.renderLobbyQR();
+                    this.showView('host-lobby');
+                }
+            },
+
+            showNotice(message, isError = false) {
+                const banner = document.getElementById('global-error-banner');
+                if (!banner) return;
+                banner.textContent = message;
+                banner.className = `fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl border-2 border-gray-900 shadow-[4px_4px_0_#111827] font-bold text-sm text-white ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
+                banner.classList.remove('hidden');
+                clearTimeout(this._noticeTimer);
+                this._noticeTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+            },
+
+            showStealOverlay(victimName, points) {
+                const overlay = document.getElementById('steal-splash-overlay');
+                const txt = document.getElementById('steal-splash-text');
+                if (!overlay || !txt) return;
+                txt.textContent = `${victimName} -${Math.abs(Number(points) || 50)}`;
+                overlay.classList.remove('hidden');
+                const anim = overlay.firstElementChild;
+                if (anim) {
+                    anim.classList.remove('steal-splash-anim');
+                    void anim.offsetWidth;
+                    anim.classList.add('steal-splash-anim');
+                }
+                clearTimeout(this._stealOverlayTimer);
+                this._stealOverlayTimer = setTimeout(() => overlay.classList.add('hidden'), 2450);
+            },
+
+            triggerStealSplash(victimName, points) {
+                const pts = Math.abs(Number(points) || 50);
+                this.broadcastToPlayers({ type: 'steal_event', victimName, points: pts, players: this.players });
+                this.showStealOverlay(victimName, pts);
+            },
+
+            getActiveQuiz() {
+                return this.quizzes.find(q => q.id === this.activeQuizId) || this.quizzes[0] || null;
+            },
+
+            getAvailableFormats() {
+                const quiz = this.getActiveQuiz();
+                const isTeams = quiz && quiz.mode === 'teams';
+                return Object.entries(FORMAT_LABELS).filter(([k]) => k !== 'team_nominee' || isTeams);
+            },
+
+            populateFormatSelects() {
+                const formats = this.getAvailableFormats();
+                const html = formats.map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+                ['new-round-format', 'ed-format'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const prev = el.value;
+                    el.innerHTML = html;
+                    if (prev && formats.some(([k]) => k === prev)) el.value = prev;
+                });
+            },
+
+            renderRoundDraftPreview() {
+                const fmt = document.getElementById('new-round-format')?.value || 'mc';
+                const box = document.getElementById('new-round-preview');
+                if (!box) return;
+                let extra = '';
+                if (fmt === 'slider_steal') {
+                    extra = `
+                        <div class="flex flex-wrap gap-3 items-center">
+                            <label class="flex items-center gap-1.5"><span>Steelmodus:</span>
+                            <select id="draft-steal-mode" class="px-2 py-1 rounded border-2 border-gray-900 bg-yellow-50">
+                                <option value="closest">Dichtste bij mag stelen</option>
+                                <option value="exact">Alleen exact goed mag stelen</option>
+                            </select></label>
+                            <label class="flex items-center gap-1.5"><span>Steelpunten:</span>
+                            <input id="draft-steal-pts" type="number" value="50" class="w-24 px-2 py-1 rounded border-2 border-gray-900"></label>
+                        </div>`;
+                } else if (fmt === 'order') {
+                    extra = `<div>Bij het toevoegen van vragen in deze ronde vul je de items in de juiste volgorde in; spelers slepen ze op hun telefoon.</div>`;
+                } else if (fmt === 'mc' || fmt === 'open') {
+                    extra = `<div>Ondersteunt optioneel een videolink of videobestand bij elke vraag.</div>`;
+                } else if (fmt === 'map_pin') {
+                    extra = `<div>Onthulling toont een stippellijn bovenop de landenkaart.</div>`;
+                }
+                box.innerHTML = `<div class="text-amber-900 uppercase">Geselecteerd ronde-format: ${FORMAT_LABELS[fmt] || fmt}</div>${extra}`;
+            },
+
+            showView(view) {
+                this.currentView = view;
+                ['home', 'dashboard', 'question-editor', 'host-lobby', 'host-game', 'player-join', 'player-game'].forEach(v => {
+                    const el = document.getElementById('view-' + v);
+                    if (el) el.classList.toggle('hidden', v !== view);
+                });
+                const drawer = document.getElementById('leaderboard-drawer');
+                if (drawer) {
+                    const showBoard = view === 'host-game' || view === 'player-game';
+                    drawer.classList.toggle('hidden', !showBoard);
+                    if (showBoard) this.renderLeaderboard();
+                }
+                if (view === 'dashboard') {
+                    this.renderRoundDraftPreview();
+                    this.renderDashboard();
+                }
+                if (view === 'host-game') this.renderHostGame();
+                this.updateResumeUI();
+            },
+
+            toggleLeaderboard() {
+                this.leaderboardOpen = !this.leaderboardOpen;
+                const drawer = document.getElementById('leaderboard-drawer');
+                if (!drawer) return;
+                drawer.classList.toggle('translate-x-[calc(100%-3.25rem)]', !this.leaderboardOpen);
+                drawer.classList.toggle('translate-x-0', this.leaderboardOpen);
+            },
+
+            renderLeaderboard() {
+                const list = document.getElementById('leaderboard-list');
+                if (!list) return;
+                const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+                const medals = [
+                    '<i class="fa-solid fa-medal text-amber-500"></i>',
+                    '<i class="fa-solid fa-medal text-slate-400"></i>',
+                    '<i class="fa-solid fa-medal text-amber-700"></i>'
+                ];
+                list.innerHTML = sorted.map((p, i) => {
+                    const score = p.score || 0;
+                    const scoreCls = score < 0 ? 'text-rose-600' : 'text-emerald-700';
+                    return `
+                        <div class="flex items-center justify-between gap-2 bg-yellow-100 border-2 border-gray-900 rounded-xl px-3 py-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-base">${medals[i] || (i + 1) + '.'}</span>
+                                <span class="font-bold truncate">${this.escapeHtml(p.name)}</span>
+                            </div>
+                            <span class="font-show text-xl ${scoreCls}">${score}</span>
+                        </div>`;
+                }).join('');
+            },
+
+            createNewQuiz() {
+                const q = { id: 'q_' + Date.now(), title: 'Nieuwe Gameshow', description: '', mode: 'individual', defaultTimer: 30, rounds: [], questions: [] };
+                this.quizzes.push(q);
+                this.activeQuizId = q.id;
+                this.saveQuizzes();
+                this.renderDashboard();
+            },
+
+            selectQuiz(id) {
+                this.activeQuizId = id;
+                this.populateFormatSelects();
+                this.renderRoundDraftPreview();
+                this.renderDashboard();
+            },
+
+            deleteQuiz(id) {
+                if (this.quizzes.length <= 1) return;
+                this.quizzes = this.quizzes.filter(q => q.id !== id);
+                if (this.activeQuizId === id) this.activeQuizId = this.quizzes[0].id;
+                this.saveQuizzes();
+                this.renderDashboard();
+            },
+
+            updateQuizMeta() {
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                quiz.title = document.getElementById('setting-title').value.trim() || 'Naamloze Quiz';
+                quiz.description = document.getElementById('setting-desc').value.trim();
+                quiz.mode = document.getElementById('setting-mode').value;
+                quiz.defaultTimer = Math.max(0, Number(document.getElementById('setting-timer').value) || 0);
+                this.saveQuizzes();
+                this.populateFormatSelects();
+                this.renderDashboard();
+            },
+
+            addRound() {
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                const nameEl = document.getElementById('new-round-name');
+                const fmtEl = document.getElementById('new-round-format');
+                const name = nameEl.value.trim() || `Ronde ${(quiz.rounds || []).length + 1}`;
+                const format = fmtEl.value || 'mc';
+                quiz.rounds = quiz.rounds || [];
+                quiz.rounds.push({
+                    id: 'r_' + Date.now(),
+                    name,
+                    format,
+                    stealMode: document.getElementById('draft-steal-mode')?.value || 'closest',
+                    stealPoints: Number(document.getElementById('draft-steal-pts')?.value) || 50
+                });
+                nameEl.value = '';
+                this.saveQuizzes();
+                this.renderDashboard();
+            },
+
+            addInlineQuestion(roundId) {
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                const round = (quiz.rounds || []).find(r => r.id === roundId);
+                if (!round) return;
+                const textEl = document.getElementById(`in-q-${roundId}`);
+                const text = (textEl?.value || '').trim();
+                if (!text) {
+                    this.showNotice('Vul eerst een vraagtekst in.', true);
+                    return;
+                }
+                const timerEnabled = Boolean(document.getElementById(`in-timeren-${roundId}`)?.checked);
+                const timerSec = Math.max(5, Number(document.getElementById(`in-timer-${roundId}`)?.value) || Number(quiz.defaultTimer) || 30);
+                const q = {
+                    id: 'qu_' + Date.now(),
+                    round: round.name,
+                    format: round.format,
+                    text,
+                    points: Number(document.getElementById(`in-pts-${roundId}`)?.value) || 100,
+                    timerEnabled,
+                    timerSec
+                };
+                if (round.format === 'mc' || round.format === 'speed_round') {
+                    q.options = [0,1,2,3].map(i => (document.getElementById(`in-opt-${roundId}-${i}`)?.value || '').trim());
+                    q.correctIndex = Number(document.getElementById(`in-cor-${roundId}`)?.value) || 0;
+                    if (round.format === 'mc') {
+                        q.mediaUrl = (document.getElementById(`in-vid-${roundId}`)?.value || '').trim();
+                    }
+                    if (round.format === 'speed_round') {
+                        q.speedPoints = [100, 75, 50, 25];
+                        q.speedFallback = 10;
+                    }
+                } else if (round.format === 'slider' || round.format === 'slider_steal') {
+                    q.sliderAnswer = Number(document.getElementById(`in-sl-ans-${roundId}`)?.value) || 50;
+                    q.sliderMin = Number(document.getElementById(`in-sl-min-${roundId}`)?.value) || 0;
+                    q.sliderMax = Number(document.getElementById(`in-sl-max-${roundId}`)?.value) || 100;
+                    q.sliderStep = Number(document.getElementById(`in-sl-step-${roundId}`)?.value) || 1;
+                    if (round.format === 'slider_steal') {
+                        q.stealPoints = Number(document.getElementById(`in-sl-steal-${roundId}`)?.value) || round.stealPoints || 50;
+                        q.stealMode = document.getElementById(`in-sl-mode-${roundId}`)?.value || round.stealMode || 'closest';
+                    }
+                } else if (round.format === 'open') {
+                    q.correctAnswer = (document.getElementById(`in-open-ans-${roundId}`)?.value || '').trim();
+                    q.mediaUrl = (document.getElementById(`in-vid-${roundId}`)?.value || '').trim();
+                } else if (round.format === 'order') {
+                    q.orderItems = [0,1,2,3].map(i => (document.getElementById(`in-ord-${roundId}-${i}`)?.value || '').trim()).filter(Boolean);
+                } else if (round.format === 'map_pin') {
+                    q.lat = Number(document.getElementById(`in-lat-${roundId}`)?.value) || 52.1326;
+                    q.lng = Number(document.getElementById(`in-lng-${roundId}`)?.value) || 5.2913;
+                    q.radiusKm = Number(document.getElementById(`in-rad-${roundId}`)?.value) || 25;
+                    q.mapMode = document.getElementById(`in-mapmode-${roundId}`)?.value || 'radius';
+                }
+                quiz.questions = quiz.questions || [];
+                quiz.questions.push(q);
+                this.saveQuizzes();
+                this.renderDashboard();
+                this.showNotice(`Vraag toegevoegd aan ronde "${round.name}".`);
+            },
+
+            renderDashboard() {
+                this.updateResumeUI();
+                const quizList = document.getElementById('quiz-list');
+                if (quizList) {
+                    quizList.innerHTML = this.quizzes.map(q => {
+                        const active = q.id === this.activeQuizId;
+                        return `
+                            <div class="p-4 rounded-2xl border-2 border-gray-900 ${active ? 'bg-white shadow-[4px_4px_0_#111827]' : 'bg-white/80'} space-y-3">
+                                <div>
+                                    <div class="font-show text-2xl text-indigo-900 truncate">${this.escapeHtml(q.title)}</div>
+                                    <div class="text-xs font-bold text-gray-600">${(q.questions || []).length} vragen • ${q.mode === 'teams' ? 'Teams' : 'Ieder voor zich'}</div>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="app.selectQuiz('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-indigo-200 text-gray-900 text-xs font-bold">Selecteer</button>
+                                    <button onclick="app.startLiveLobby('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-emerald-400 text-gray-900 text-xs font-bold">Start Lobby</button>
+                                    <button onclick="app.deleteQuiz('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-rose-200 text-rose-900 text-xs font-bold">Verwijder</button>
+                                </div>
+                            </div>`;
+                    }).join('');
+                }
+
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                document.getElementById('setting-title').value = quiz.title || '';
+                document.getElementById('setting-desc').value = quiz.description || '';
+                document.getElementById('setting-mode').value = quiz.mode || 'individual';
+                document.getElementById('setting-timer').value = quiz.defaultTimer ?? 30;
+                this.populateFormatSelects();
+
+                const roundsList = document.getElementById('rounds-list');
+                if (roundsList) {
+                    const rounds = quiz.rounds || [];
+                    roundsList.innerHTML = rounds.length ? rounds.map(r => {
+                        const fmt = r.format;
+                        let extra = '';
+                        if (fmt === 'mc' || fmt === 'speed_round') {
+                            extra = `
+                                <div class="grid sm:grid-cols-2 gap-2">
+                                    <input id="in-opt-${r.id}-0" type="text" placeholder="Optie A" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                    <input id="in-opt-${r.id}-1" type="text" placeholder="Optie B" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                    <input id="in-opt-${r.id}-2" type="text" placeholder="Optie C" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                    <input id="in-opt-${r.id}-3" type="text" placeholder="Optie D" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                </div>
+                                <select id="in-cor-${r.id}" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                                    <option value="0">Juist: Optie A</option><option value="1">Juist: Optie B</option>
+                                    <option value="2">Juist: Optie C</option><option value="3">Juist: Optie D</option>
+                                </select>
+                                ${fmt === 'mc' ? `<input id="in-vid-${r.id}" type="text" placeholder="Optionele videolink (YouTube of .mp4)" class="w-full px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">` : ''}`;
+                        } else if (fmt === 'slider' || fmt === 'slider_steal') {
+                            extra = `
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                    <div><label class="font-bold block">Juiste getal</label><input id="in-sl-ans-${r.id}" type="number" value="50" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Minimum</label><input id="in-sl-min-${r.id}" type="number" value="0" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Maximum</label><input id="in-sl-max-${r.id}" type="number" value="100" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Stapgrootte</label><input id="in-sl-step-${r.id}" type="number" value="1" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                </div>
+                                ${fmt === 'slider_steal' ? `
+                                    <div class="flex flex-wrap gap-3 text-xs">
+                                        <div><label class="font-bold block text-rose-700">Punten stelen</label><input id="in-sl-steal-${r.id}" type="number" value="${r.stealPoints ?? 50}" class="w-32 px-2 py-1 rounded border-2 border-gray-900"></div>
+                                        <div><label class="font-bold block text-rose-700">Steelmodus</label><select id="in-sl-mode-${r.id}" class="px-2 py-1 rounded border-2 border-gray-900"><option value="closest" ${(r.stealMode||'closest')==='closest'?'selected':''}>Dichtste bij mag stelen</option><option value="exact" ${r.stealMode==='exact'?'selected':''}>Alleen exact goed</option></select></div>
+                                    </div>` : ''}`;
+                        } else if (fmt === 'map_pin') {
+                            extra = `
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                    <div><label class="font-bold block">Lat</label><input id="in-lat-${r.id}" type="number" step="0.0001" value="52.1326" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Lng</label><input id="in-lng-${r.id}" type="number" step="0.0001" value="5.2913" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Straal (km)</label><input id="in-rad-${r.id}" type="number" value="25" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Modus</label><select id="in-mapmode-${r.id}" class="w-full px-2 py-1 rounded border-2 border-gray-900"><option value="radius">Binnen straal</option><option value="closest">Dichtste bij wint</option></select></div>
+                                </div>`;
+                        } else if (fmt === 'open') {
+                            extra = `
+                                <div class="grid sm:grid-cols-2 gap-2 text-xs">
+                                    <input id="in-open-ans-${r.id}" type="text" placeholder="Juiste antwoord (optioneel)" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                    <input id="in-vid-${r.id}" type="text" placeholder="Optionele videolink (YouTube of .mp4)" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                </div>`;
+                        } else if (fmt === 'order') {
+                            extra = `
+                                <div class="grid sm:grid-cols-2 gap-2">
+                                    ${[0,1,2,3].map(i => `<input id="in-ord-${r.id}-${i}" type="text" placeholder="Item ${i + 1} (${i === 0 ? 'eerst' : i === 3 ? 'laatst' : 'daarna'})" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}
+                                </div>`;
+                        }
+                        return `
+                            <div class="bg-white border-2 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[3px_3px_0_#111827]">
+                                <div class="font-show text-2xl text-amber-900">${this.escapeHtml(r.name)} <span class="font-sans text-xs font-bold bg-yellow-200 border border-gray-900 px-2 py-0.5 rounded-full ml-2">${FORMAT_LABELS[fmt] || fmt}</span></div>
+                                <div class="grid sm:grid-cols-6 gap-2 items-center">
+                                    <input id="in-q-${r.id}" type="text" placeholder="Nieuwe vraag in deze ronde..." class="sm:col-span-3 px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
+                                    <input id="in-pts-${r.id}" type="number" value="100" placeholder="Punten" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
+                                    <input id="in-timer-${r.id}" type="number" min="5" value="${quiz.defaultTimer || 30}" placeholder="Sec" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
+                                    <label class="flex items-center gap-1 text-xs font-bold"><input id="in-timeren-${r.id}" type="checkbox" checked class="w-4 h-4 accent-orange-500"> Tijd</label>
+                                </div>
+                                ${extra}
+                                <button onclick="app.addInlineQuestion('${r.id}')" class="btn-3d btn-amber px-4 py-1.5 text-sm">+ Vraag toevoegen aan ronde</button>
+                            </div>`;
+                    }).join('') : '<div class="text-sm font-bold text-amber-900/70">Nog geen rondes aangemaakt.</div>';
+                }
+
+                const qList = document.getElementById('questions-list');
+                if (qList) {
+                    const allQs = quiz.questions || [];
+                    if (!allQs.length) {
+                        qList.innerHTML = '<div class="text-sm font-bold text-gray-600">Nog geen vragen toegevoegd.</div>';
+                    } else {
+                        const groups = {};
+                        allQs.forEach((q, idx) => {
+                            const key = (q.round || '').trim() || 'Losse vragen';
+                            if (!groups[key]) groups[key] = [];
+                            groups[key].push({ q, idx });
+                        });
+                        qList.innerHTML = Object.entries(groups).map(([roundName, items]) => `
+                            <details class="bg-white border-2 border-gray-900 rounded-2xl overflow-hidden shadow-[3px_3px_0_#111827]">
+                                <summary class="cursor-pointer select-none px-4 py-3 flex items-center justify-between bg-sky-200 hover:bg-sky-300 transition">
+                                    <span class="font-show text-xl text-sky-950">${this.escapeHtml(roundName)}</span>
+                                    <span class="text-xs font-bold text-gray-900 bg-white px-2.5 py-1 rounded-full border-2 border-gray-900">${items.length} ${items.length === 1 ? 'vraag' : 'vragen'}</span>
+                                </summary>
+                                <div class="p-3 space-y-2 border-t-2 border-gray-900">
+                                    ${items.map(({ q, idx }) => `
+                                        <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50 border-2 border-gray-900 rounded-xl p-3">
+                                            <div>
+                                                <div class="text-xs font-bold text-sky-800 uppercase">${FORMAT_LABELS[q.format] || q.format} • ${q.points ?? 100} ptn • ${q.timerEnabled === false ? 'Geen timer' : (q.timerSec || 30) + 's'}</div>
+                                                <div class="font-bold text-gray-900">${idx + 1}. ${this.escapeHtml(q.text)}</div>
+                                            </div>
+                                            <div class="flex gap-2">
+                                                <button onclick="app.openQuestionEditor('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-sky-200 text-gray-900 text-xs font-bold">Bewerk</button>
+                                                <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-rose-200 text-rose-900 text-xs font-bold">Verwijder</button>
+                                            </div>
+                                        </div>`).join('')}
+                                </div>
+                            </details>`).join('');
+                    }
+                }
+            },
+
+            deleteQuestion(id) {
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                quiz.questions = quiz.questions.filter(q => q.id !== id);
+                this.saveQuizzes();
+                this.renderDashboard();
+            },
+
+            toggleEditorTimerInput() {
+                const enabled = Boolean(document.getElementById('ed-timer-enabled')?.checked);
+                const inp = document.getElementById('ed-timer-sec');
+                if (inp) {
+                    inp.disabled = !enabled;
+                    inp.classList.toggle('opacity-50', !enabled);
+                }
+            },
+
+            openQuestionEditor(qId) {
+                this.editingQuestionId = qId;
+                const quiz = this.getActiveQuiz();
+                const q = qId ? (quiz.questions || []).find(x => x.id === qId) : null;
+                this.populateFormatSelects();
+                this._pendingMediaUpload = q?.mediaUpload || null;
+                document.getElementById('editor-heading').textContent = q ? 'Vraag bewerken' : 'Nieuwe vraag';
+                document.getElementById('ed-format').value = q ? q.format : 'mc';
+                document.getElementById('ed-round').value = q ? (q.round || '') : '';
+                document.getElementById('ed-points').value = q ? (q.points ?? 100) : 100;
+                document.getElementById('ed-timer-enabled').checked = q ? (q.timerEnabled !== false) : true;
+                document.getElementById('ed-timer-sec').value = q ? (q.timerSec ?? quiz.defaultTimer ?? 30) : (quiz.defaultTimer ?? 30);
+                this.toggleEditorTimerInput();
+                document.getElementById('ed-text').value = q ? q.text : '';
+                this.showView('question-editor');
+                this.renderEditorFormatFields(q);
+            },
+
+            handleMediaFileSelect(input) {
+                const file = input?.files?.[0];
+                if (!file) return;
+                if (file.size > 12 * 1024 * 1024) {
+                    this.showNotice('Videobestand is groter dan 12 MB; gebruik liever een videolink.', true);
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    this._pendingMediaUpload = reader.result;
+                    const status = document.getElementById('ed-media-upload-status');
+                    if (status) status.textContent = `Geselecteerd: ${file.name}`;
+                };
+                reader.readAsDataURL(file);
+            },
+
+            renderMediaFieldHtml(existingQ = null) {
+                const url = existingQ?.mediaUrl || '';
+                const hasUpload = Boolean(existingQ?.mediaUpload);
+                return `
+                    <div class="bg-indigo-50 border-2 border-gray-900 rounded-xl p-3.5 space-y-2">
+                        <div class="text-xs font-bold uppercase text-indigo-900">Video bij vraag (optioneel)</div>
+                        <input id="ed-media-url" type="text" value="${this.escapeHtml(url)}" placeholder="Plak een YouTube-link of .mp4-URL..." class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                            <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white cursor-pointer hover:bg-indigo-100">
+                                <i class="fa-solid fa-upload mr-1"></i> Upload videobestand
+                                <input type="file" accept="video/*" onchange="app.handleMediaFileSelect(this)" class="hidden">
+                            </label>
+                            <span id="ed-media-upload-status" class="text-gray-700">${hasUpload ? 'Geüploade video opgeslagen' : 'Geen bestand gekozen'}</span>
+                        </div>
+                    </div>`;
+            },
+
+            renderEditorFormatFields(existingQ = null) {
+                const fmt = document.getElementById('ed-format').value;
+                const box = document.getElementById('ed-format-fields');
+                const opts = (existingQ && existingQ.options) || ['', '', '', ''];
+                if (fmt === 'mc' || fmt === 'speed_round') {
+                    const sp = (existingQ && existingQ.speedPoints) || [100, 75, 50, 25];
+                    box.innerHTML = `
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            ${['Optie A', 'Optie B', 'Optie C', 'Optie D'].map((ph, i) => `<input id="ed-opt-${i}" type="text" placeholder="${ph}" value="${this.escapeHtml(opts[i] || '')}" class="px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">`).join('')}
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Juiste antwoord</label>
+                            <select id="ed-correct-index" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                                <option value="0" ${(existingQ?.correctIndex||0)==0?'selected':''}>Optie A</option>
+                                <option value="1" ${existingQ?.correctIndex==1?'selected':''}>Optie B</option>
+                                <option value="2" ${existingQ?.correctIndex==2?'selected':''}>Optie C</option>
+                                <option value="3" ${existingQ?.correctIndex==3?'selected':''}>Optie D</option>
+                            </select>
+                        </div>
+                        ${fmt === 'mc' ? this.renderMediaFieldHtml(existingQ) : ''}
+                        ${fmt === 'speed_round' ? `
+                            <div class="bg-amber-100 border-2 border-gray-900 rounded-xl p-4 space-y-2">
+                                <div class="font-bold text-sm text-amber-900">Trapsgewijze punten</div>
+                                <input id="ed-speed-points" type="text" value="${sp.join(',')}" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                <input id="ed-speed-fallback" type="number" value="${existingQ?.speedFallback ?? 10}" class="w-32 px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                            </div>` : ''}`;
+                } else if (fmt === 'slider' || fmt === 'slider_steal') {
+                    box.innerHTML = `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Juiste getal</label><input id="ed-sl-ans" type="number" value="${existingQ?.sliderAnswer ?? 50}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Minimum</label><input id="ed-sl-min" type="number" value="${existingQ?.sliderMin ?? 0}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Maximum</label><input id="ed-sl-max" type="number" value="${existingQ?.sliderMax ?? 100}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Stapgrootte</label><input id="ed-sl-step" type="number" value="${existingQ?.sliderStep ?? 1}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                        </div>
+                        ${fmt === 'slider_steal' ? `
+                            <div class="bg-rose-100 border-2 border-gray-900 rounded-xl p-4 grid sm:grid-cols-2 gap-3">
+                                <div><label class="block text-xs font-bold uppercase text-rose-900 mb-1">Punten stelen</label><input id="ed-sl-steal" type="number" value="${existingQ?.stealPoints ?? 50}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                                <div><label class="block text-xs font-bold uppercase text-rose-900 mb-1">Steelmodus</label><select id="ed-sl-mode" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"><option value="closest" ${(existingQ?.stealMode||'closest')==='closest'?'selected':''}>Dichtste bij mag stelen</option><option value="exact" ${existingQ?.stealMode==='exact'?'selected':''}>Alleen exact goed mag stelen</option></select></div>
+                            </div>` : ''}`;
+                } else if (fmt === 'map_pin') {
+                    const lat = existingQ?.lat ?? 52.1326;
+                    const lng = existingQ?.lng ?? 5.2913;
+                    const rad = existingQ?.radiusKm ?? 25;
+                    const mode = existingQ?.mapMode || 'radius';
+                    box.innerHTML = `
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="ed-map-search" type="text" placeholder="Zoek een plaats..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchEditorMapLocation();}" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                            <button type="button" onclick="app.searchEditorMapLocation()" id="ed-map-search-btn" class="btn-3d btn-teal px-5 py-2 text-base whitespace-nowrap">Zoek plaats</button>
+                        </div>
+                        <div id="ed-map-search-status" class="text-xs font-bold text-gray-600 hidden"></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Latitude</label><input id="ed-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Longitude</label><input id="ed-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Straal (km)</label><input id="ed-radius" type="number" value="${rad}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Beoordeling</label><select id="ed-map-mode" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"><option value="radius" ${mode==='radius'?'selected':''}>Binnen straal</option><option value="closest" ${mode==='closest'?'selected':''}>Dichtste bij wint</option></select></div>
+                        </div>
+                        <div id="editor-map" class="w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>`;
+                    setTimeout(() => this.initEditorMap(lat, lng), 80);
+                } else if (fmt === 'open') {
+                    box.innerHTML = `
+                        <div class="bg-purple-50 border-2 border-gray-900 rounded-xl p-4 space-y-2">
+                            <label class="block text-xs font-bold uppercase text-purple-900">Juiste antwoord / voorbeeldantwoord (optioneel)</label>
+                            <input id="ed-open-ans" type="text" value="${this.escapeHtml(existingQ?.correctAnswer || '')}" placeholder="Typ hier het juiste antwoord..." class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                        </div>
+                        ${this.renderMediaFieldHtml(existingQ)}`;
+                } else if (fmt === 'order') {
+                    const items = (existingQ && Array.isArray(existingQ.orderItems) && existingQ.orderItems.length) ? existingQ.orderItems : ['', '', '', ''];
+                    box.innerHTML = `
+                        <div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-4 space-y-3">
+                            <div class="font-bold text-sm text-amber-900">Vul de items in de <span class="underline">juiste volgorde</span> in (1 = eerst, 4 = laatst):</div>
+                            <div class="grid sm:grid-cols-2 gap-2">
+                                ${[0,1,2,3].map(i => `<input id="ed-ord-${i}" type="text" value="${this.escapeHtml(items[i] || '')}" placeholder="Item ${i + 1}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">`).join('')}
+                            </div>
+                        </div>`;
+                } else {
+                    box.innerHTML = '';
+                }
+            },
+
+            createNoLabelTileLayer(map) {
+                const container = map.getContainer();
+                if (container) container.style.backgroundColor = '#dbeafe';
+                fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+                    .then(res => res.ok ? res.json() : Promise.reject())
+                    .then(data => {
+                        L.geoJSON(data, {
+                            style: { fillColor: '#e5e7eb', fillOpacity: 1, color: '#6b7280', weight: 1.2 },
+                            interactive: false
+                        }).addTo(map);
+                    })
+                    .catch(() => {
+                        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
+                    });
+            },
+
+            initEditorMap(lat, lng) {
+                const el = document.getElementById('editor-map');
+                if (!el || typeof L === 'undefined') return;
+                if (this.editorMap) { this.editorMap.remove(); this.editorMap = null; }
+                this.editorMap = L.map(el, { zoomControl: false }).setView([lat, lng], 7);
+                this.createNoLabelTileLayer(this.editorMap);
+                this.editorMarker = L.marker([lat, lng], { draggable: true }).addTo(this.editorMap);
+                const rad = Number(document.getElementById('ed-radius')?.value) || 25;
+                this.editorCircle = L.circle([lat, lng], { radius: rad * 1000, color: '#10b981', fillOpacity: 0.2 }).addTo(this.editorMap);
+                this.editorMarker.on('dragend', () => {
+                    const p = this.editorMarker.getLatLng();
+                    document.getElementById('ed-lat').value = p.lat.toFixed(4);
+                    document.getElementById('ed-lng').value = p.lng.toFixed(4);
+                    this.editorCircle.setLatLng(p);
+                });
+                this.editorMap.on('click', (e) => {
+                    this.editorMarker.setLatLng(e.latlng);
+                    document.getElementById('ed-lat').value = e.latlng.lat.toFixed(4);
+                    document.getElementById('ed-lng').value = e.latlng.lng.toFixed(4);
+                    this.editorCircle.setLatLng(e.latlng);
+                });
+                this.syncEditorMapFromInputs();
+                setTimeout(() => { if (this.editorMap) this.editorMap.invalidateSize(); }, 200);
+            },
+
+            syncEditorMapFromInputs() {
+                if (!this.editorMap || !this.editorMarker) return;
+                const lat = Number(document.getElementById('ed-lat')?.value) || 52.1326;
+                const lng = Number(document.getElementById('ed-lng')?.value) || 5.2913;
+                const rad = Number(document.getElementById('ed-radius')?.value) || 25;
+                const mode = document.getElementById('ed-map-mode')?.value || 'radius';
+                this.editorMarker.setLatLng([lat, lng]);
+                this.editorCircle.setLatLng([lat, lng]);
+                this.editorCircle.setRadius(mode === 'radius' ? rad * 1000 : 0);
+            },
+
+            async searchEditorMapLocation() {
+                const input = document.getElementById('ed-map-search');
+                const status = document.getElementById('ed-map-search-status');
+                const query = (input?.value || '').trim();
+                if (!query) return;
+                if (status) { status.textContent = 'Zoeken...'; status.className = 'text-xs font-bold text-sky-800'; }
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+                    const data = await res.json();
+                    if (!data?.length) return;
+                    const lat = Number(data[0].lat), lng = Number(data[0].lon);
+                    document.getElementById('ed-lat').value = lat.toFixed(4);
+                    document.getElementById('ed-lng').value = lng.toFixed(4);
+                    this.syncEditorMapFromInputs();
+                    this.editorMap?.setView([lat, lng], 8);
+                    if (status) { status.textContent = `Gevonden: ${data[0].display_name}`; status.className = 'text-xs font-bold text-emerald-700'; }
+                } catch (e) {}
+            },
+
+            saveQuestionFromEditor() {
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                const format = document.getElementById('ed-format').value;
+                const q = {
+                    id: this.editingQuestionId || ('qu_' + Date.now()),
+                    format,
+                    round: document.getElementById('ed-round').value.trim(),
+                    points: Number(document.getElementById('ed-points').value) || 100,
+                    timerEnabled: Boolean(document.getElementById('ed-timer-enabled')?.checked),
+                    timerSec: Math.max(5, Number(document.getElementById('ed-timer-sec')?.value) || Number(quiz.defaultTimer) || 30),
+                    text: document.getElementById('ed-text').value.trim() || 'Vraag'
+                };
+                if (format === 'mc' || format === 'speed_round') {
+                    q.options = [0,1,2,3].map(i => (document.getElementById(`ed-opt-${i}`)?.value || '').trim());
+                    q.correctIndex = Number(document.getElementById('ed-correct-index')?.value) || 0;
+                    if (format === 'mc') {
+                        q.mediaUrl = (document.getElementById('ed-media-url')?.value || '').trim();
+                        if (this._pendingMediaUpload) q.mediaUpload = this._pendingMediaUpload;
+                    }
+                    if (format === 'speed_round') {
+                        q.speedPoints = (document.getElementById('ed-speed-points')?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
+                        q.speedFallback = Number(document.getElementById('ed-speed-fallback')?.value) || 10;
+                    }
+                } else if (format === 'slider' || format === 'slider_steal') {
+                    q.sliderAnswer = Number(document.getElementById('ed-sl-ans')?.value) || 50;
+                    q.sliderMin = Number(document.getElementById('ed-sl-min')?.value) || 0;
+                    q.sliderMax = Number(document.getElementById('ed-sl-max')?.value) || 100;
+                    q.sliderStep = Number(document.getElementById('ed-sl-step')?.value) || 1;
+                    if (format === 'slider_steal') {
+                        q.stealPoints = Number(document.getElementById('ed-sl-steal')?.value) || 50;
+                        q.stealMode = document.getElementById('ed-sl-mode')?.value || 'closest';
+                    }
+                } else if (format === 'open') {
+                    q.correctAnswer = (document.getElementById('ed-open-ans')?.value || '').trim();
+                    q.mediaUrl = (document.getElementById('ed-media-url')?.value || '').trim();
+                    if (this._pendingMediaUpload) q.mediaUpload = this._pendingMediaUpload;
+                } else if (format === 'order') {
+                    q.orderItems = [0,1,2,3].map(i => (document.getElementById(`ed-ord-${i}`)?.value || '').trim()).filter(Boolean);
+                } else if (format === 'map_pin') {
+                    q.lat = Number(document.getElementById('ed-lat')?.value) || 52.1326;
+                    q.lng = Number(document.getElementById('ed-lng')?.value) || 5.2913;
+                    q.radiusKm = Number(document.getElementById('ed-radius')?.value) || 25;
+                    q.mapMode = document.getElementById('ed-map-mode')?.value || 'radius';
+                }
+                const idx = quiz.questions.findIndex(x => x.id === q.id);
+                if (idx >= 0) quiz.questions[idx] = q;
+                else quiz.questions.push(q);
+                this._pendingMediaUpload = null;
+                this.saveQuizzes();
+                this.showView('dashboard');
+                this.showNotice('Vraag opgeslagen.');
+            },
+
+            renderMediaPlayerHtml(q) {
+                const src = q?.mediaUrl || q?.mediaUpload || '';
+                if (!src) return '';
+                const ytMatch = src.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+                if (ytMatch) {
+                    return `<div class="aspect-video w-full rounded-2xl overflow-hidden border-2 border-gray-900"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" class="w-full h-full" allowfullscreen></iframe></div>`;
+                }
+                return `<video src="${this.escapeHtml(src)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
+            },
+
+            // --- LIVE LOBBY & NETWERK ---
+            startLiveLobby(quizId) {
+                if (quizId) this.activeQuizId = quizId;
+                this.roomCode = String(Math.floor(100000 + Math.random() * 900000));
+                this.players = [];
+                this.peerConns = [];
+                this.liveStarted = false;
+                this.answerRevealed = false;
+                this.currentQuestionIndex = 0;
+                this._scoredQuestions = new Set();
+                this._stealUsedQuestions = new Set();
+                this.saveHostSession();
+                document.getElementById('lobby-room-code').textContent = this.roomCode;
+                document.getElementById('lobby-qr-url').value = window.location.href.split('?')[0] + '?code=' + this.roomCode;
+                this.initHostNetwork();
+                this.renderLobbyPlayers();
+                this.renderLobbyQR();
+                this.showView('host-lobby');
+            },
+
+            renderLobbyQR() {
+                const box = document.getElementById('lobby-qr-box');
+                const url = (document.getElementById('lobby-qr-url')?.value || '').trim();
+                if (!box) return;
+                box.innerHTML = '';
+                if (!url) return;
+                if (typeof QRCode !== 'undefined') new QRCode(box, { text: url, width: 160, height: 160 });
+            },
+
+            initHostNetwork() {
+                try {
+                    if (this.channel) this.channel.close();
+                    this.channel = new BroadcastChannel('gameshow_' + this.roomCode);
+                    this.channel.onmessage = (e) => this.handleHostIncoming(e.data, null);
+                } catch (e) {}
+
+                if (typeof Peer !== 'undefined') {
+                    try {
+                        if (this.peer) this.peer.destroy();
+                        this.peer = new Peer('gameshow-' + this.roomCode, PEER_CONFIG);
+                        this.peer.on('connection', (conn) => {
+                            if (!this.peerConns.includes(conn)) this.peerConns.push(conn);
+                            conn.on('data', (data) => this.handleHostIncoming(data, conn));
+                            conn.on('close', () => { this.peerConns = this.peerConns.filter(c => c !== conn); });
+                            conn.on('open', () => { if (this.liveStarted) this.sendCurrentQuestionTo(conn); });
+                        });
+                    } catch (e) {}
+                }
+            },
+
+            handleHostIncoming(msg, sourceConn) {
+                if (!msg || !msg.type) return;
+                if (sourceConn && !this.peerConns.includes(sourceConn)) this.peerConns.push(sourceConn);
+
+                if (msg.type === 'join') {
+                    const pid = msg.playerId || ('p_' + Date.now());
+                    let p = this.players.find(x => x.id === pid);
+                    if (!p) {
+                        p = { id: pid, name: (msg.name || 'Speler').trim() || 'Speler', score: 0, answer: null, answeredAt: 0 };
+                        this.players.push(p);
+                    } else {
+                        p.name = (msg.name || p.name).trim() || p.name;
+                    }
+                    this.saveHostSession();
+                    this.renderLobbyPlayers();
+                    this.renderLeaderboard();
+                    const ack = { type: 'joined_ack', playerId: p.id, players: this.players, started: this.liveStarted };
+                    if (sourceConn?.open) { try { sourceConn.send(ack); } catch (e) {} }
+                    if (this.channel) { try { this.channel.postMessage(ack); } catch (e) {} }
+                    if (this.liveStarted) this.sendCurrentQuestionTo(sourceConn);
+                } else if (msg.type === 'request_sync') {
+                    if (this.liveStarted) this.sendCurrentQuestionTo(sourceConn);
+                } else if (msg.type === 'answer') {
+                    const p = this.players.find(x => x.id === msg.playerId);
+                    if (p) {
+                        p.answer = msg.value;
+                        p.answeredAt = Date.now();
+                        this.saveHostSession();
+                        this.renderHostGame();
+                    }
+                } else if (msg.type === 'steal_target') {
+                    const quiz = this.getActiveQuiz();
+                    const q = quiz?.questions?.[this.currentQuestionIndex];
+                    const qKey = `${this.currentQuestionIndex}_${q?.id}`;
+                    if (this._stealUsedQuestions.has(qKey)) return;
+                    const victim = this.players.find(x => x.id === msg.victimId);
+                    const thief = this.players.find(x => x.id === msg.playerId);
+                    if (!victim || !thief || victim.id === thief.id) return;
+                    const pts = Math.abs(Number(q?.stealPoints) || 50);
+                    victim.score = (Number(victim.score) || 0) - pts;
+                    thief.score = (Number(thief.score) || 0) + pts;
+                    this._stealUsedQuestions.add(qKey);
+                    this.saveHostSession();
+                    this.renderHostGame();
+                    this.renderLeaderboard();
+                    this.triggerStealSplash(victim.name, pts);
+                }
+            },
+
+            removePlayer(playerId) {
+                this.players = this.players.filter(p => p.id !== playerId);
+                this.saveHostSession();
+                this.broadcastToPlayers({ type: 'kicked', playerId });
+                this.renderLobbyPlayers();
+                this.renderLeaderboard();
+            },
+
+            renderLobbyPlayers() {
+                const count = document.getElementById('lobby-player-count');
+                const list = document.getElementById('lobby-players-list');
+                if (count) count.textContent = this.players.length;
+                if (!list) return;
+                list.innerHTML = this.players.length ? this.players.map(p => `
+                    <div class="flex items-center justify-between bg-white border-2 border-gray-900 rounded-xl px-4 py-2.5">
+                        <span class="font-bold text-indigo-900">${this.escapeHtml(p.name)}</span>
+                        <button onclick="app.removePlayer('${p.id}')" class="w-7 h-7 rounded-full border-2 border-gray-900 bg-rose-200 text-rose-900 font-bold">×</button>
+                    </div>`).join('') : '<div class="text-sm font-bold text-indigo-900/60">Wachten op spelers...</div>';
+            },
+
+            broadcastToPlayers(payload) {
+                if (this.channel) { try { this.channel.postMessage(payload); } catch (e) {} }
+                this.peerConns = this.peerConns.filter(c => c && c.open);
+                this.peerConns.forEach(c => { try { c.send(payload); } catch (e) {} });
+            },
+
+            sanitizeQuestionForPlayer(q) {
+                const copy = { ...q };
+                if (copy.mediaUpload && copy.mediaUpload.length > 1800000) delete copy.mediaUpload;
+                return copy;
+            },
+
+            sendCurrentQuestionTo(conn) {
+                const quiz = this.getActiveQuiz();
+                const q = quiz?.questions?.[this.currentQuestionIndex];
+                if (!q) return;
+                const payload = {
+                    type: 'question',
+                    started: true,
+                    index: this.currentQuestionIndex,
+                    question: this.sanitizeQuestionForPlayer(q),
+                    revealed: this.answerRevealed,
+                    players: this.players
+                };
+                if (conn?.open) { try { conn.send(payload); } catch (e) {} }
+                this.broadcastToPlayers(payload);
+            },
+
+            broadcastCurrentQuestion() { this.sendCurrentQuestionTo(null); },
+
+            startHostTimer(q) {
+                clearInterval(this._hostTimerInterval);
+                const badge = document.getElementById('hg-timer-badge');
+                if (!q || q.timerEnabled === false) {
+                    if (badge) badge.classList.add('hidden');
+                    return;
+                }
+                this._hostTimeLeft = Math.max(5, Number(q.timerSec) || 30);
+                if (badge) {
+                    badge.textContent = `${this._hostTimeLeft}s`;
+                    badge.classList.remove('hidden');
+                }
+                this._hostTimerInterval = setInterval(() => {
+                    this._hostTimeLeft--;
+                    if (badge) badge.textContent = `${Math.max(0, this._hostTimeLeft)}s`;
+                    if (this._hostTimeLeft <= 0) clearInterval(this._hostTimerInterval);
+                }, 1000);
+            },
+
+            startGame() {
+                const quiz = this.getActiveQuiz();
+                if (!quiz || !(quiz.questions || []).length) {
+                    this.showNotice('Voeg eerst minimaal één vraag toe.', true);
+                    return;
+                }
+                this.currentQuestionIndex = 0;
+                this.answerRevealed = false;
+                this.liveStarted = true;
+                this._scoredQuestions = new Set();
+                this._stealUsedQuestions = new Set();
+                this.players.forEach(p => { p.answer = null; p.answeredAt = 0; });
+                this.saveHostSession();
+                this.showView('host-game');
+                this.startHostTimer(quiz.questions[0]);
+                this.broadcastCurrentQuestion();
+            },
+
+            nextQuestion() {
+                const quiz = this.getActiveQuiz();
+                if (!quiz) return;
+                if (this.currentQuestionIndex + 1 < (quiz.questions || []).length) {
+                    this.currentQuestionIndex++;
+                    this.answerRevealed = false;
+                    this.players.forEach(p => { p.answer = null; p.answeredAt = 0; });
+                    this.saveHostSession();
+                    this.renderHostGame();
+                    this.startHostTimer(quiz.questions[this.currentQuestionIndex]);
+                    this.broadcastCurrentQuestion();
+                }
+            },
+
+            prevQuestion() {
+                if (this.currentQuestionIndex > 0) {
+                    this.currentQuestionIndex--;
+                    this.answerRevealed = false;
+                    this.saveHostSession();
+                    this.renderHostGame();
+                    this.broadcastCurrentQuestion();
+                }
+            },
+
+            computeStealWinner(q) {
+                const target = Number(q.sliderAnswer ?? 50);
+                const candidates = this.players.filter(p => p.answer !== null && p.answer !== undefined && String(p.answer).trim() !== '');
+                if (!candidates.length) return null;
+                if (q.stealMode === 'exact') {
+                    const exacts = candidates.filter(p => Number(p.answer) === target).sort((a, b) => (a.answeredAt || 0) - (b.answeredAt || 0));
+                    return exacts[0] || null;
+                }
+                candidates.sort((a, b) => {
+                    const da = Math.abs(Number(a.answer) - target);
+                    const db = Math.abs(Number(b.answer) - target);
+                    if (da !== db) return da - db;
+                    return (a.answeredAt || 0) - (b.answeredAt || 0);
+                });
+                return candidates[0] || null;
+            },
+
+            toggleRevealAnswer() {
+                this.answerRevealed = !this.answerRevealed;
+                const quiz = this.getActiveQuiz();
+                const q = quiz?.questions?.[this.currentQuestionIndex];
+                const qKey = `${this.currentQuestionIndex}_${q?.id}`;
+                let stealWinnerId = null;
+
+                if (this.answerRevealed && q && !this._scoredQuestions.has(qKey)) {
+                    const pts = Number(q.points) || 100;
+                    let awardedAny = false;
+
+                    if (q.format === 'slider_steal') {
+                        const winner = this.computeStealWinner(q);
+                        if (winner) stealWinnerId = winner.id;
+                    } else if (q.format === 'order' && Array.isArray(q.orderItems) && q.orderItems.length) {
+                        const expected = JSON.stringify(q.orderItems);
+                        this.players.forEach(p => {
+                            if (p.answer && JSON.stringify(p.answer) === expected) {
+                                p.score = (Number(p.score) || 0) + pts;
+                                awardedAny = true;
+                            }
+                        });
+                    } else if (q.format === 'map_pin' && q.mapMode === 'closest') {
+                        const tLat = Number(q.lat ?? 52.1326), tLng = Number(q.lng ?? 5.2913);
+                        let best = Infinity, winners = [];
+                        this.players.forEach(p => {
+                            const c = this.parseLatLng(p.answer);
+                            if (!c) return;
+                            const d = this.haversineKm(c.lat, c.lng, tLat, tLng);
+                            if (d < best) { best = d; winners = [p]; }
+                            else if (Math.abs(d - best) < 0.001) winners.push(p);
+                        });
+                        winners.forEach(w => { w.score = (Number(w.score) || 0) + pts; awardedAny = true; });
+                    } else {
+                        this.players.forEach(p => {
+                            const hasAns = p.answer !== null && p.answer !== undefined && String(p.answer).trim() !== '';
+                            if (!hasAns) return;
+                            const ansStr = String(p.answer).trim();
+                            let ok = false;
+                            if (q.format === 'mc' || q.format === 'speed_round') {
+                                const correctOpt = String((q.options || [])[Number(q.correctIndex) || 0] || '').trim();
+                                ok = ansStr.toLowerCase() === correctOpt.toLowerCase();
+                            } else if (q.format === 'slider') {
+                                ok = Number(p.answer) === Number(q.sliderAnswer);
+                            } else if (q.format === 'open' && q.correctAnswer) {
+                                ok = ansStr.toLowerCase() === String(q.correctAnswer).trim().toLowerCase();
+                            } else if (q.format === 'map_pin') {
+                                const c = this.parseLatLng(ansStr);
+                                if (c) ok = this.haversineKm(c.lat, c.lng, Number(q.lat ?? 52.1326), Number(q.lng ?? 5.2913)) <= Number(q.radiusKm ?? 25);
+                            }
+                            if (ok) { p.score = (Number(p.score) || 0) + pts; awardedAny = true; }
+                        });
+                    }
+                    if (awardedAny || stealWinnerId) this._scoredQuestions.add(qKey);
+                }
+
+                this.saveHostSession();
+                this.renderHostGame();
+                this.renderLeaderboard();
+                this.broadcastToPlayers({
+                    type: 'reveal_update',
+                    revealed: this.answerRevealed,
+                    question: this.sanitizeQuestionForPlayer(q),
+                    players: this.players,
+                    stealWinnerId,
+                    stealPoints: Number(q?.stealPoints) || 50,
+                    stealUsed: this._stealUsedQuestions.has(qKey)
+                });
+            },
+
+            adjustScore(playerId, delta) {
+                const p = this.players.find(x => x.id === playerId);
+                if (!p) return;
+                p.score = (p.score || 0) + Number(delta || 0);
+                this.saveHostSession();
+                this.renderHostGame();
+                this.renderLeaderboard();
+                this.broadcastToPlayers({ type: 'score_update', players: this.players });
+            },
+
+            renderHostGame() {
+                const quiz = this.getActiveQuiz();
+                const q = quiz?.questions?.[this.currentQuestionIndex];
+                if (!q) return;
+                document.getElementById('hg-round').textContent = q.round || 'Vraagronde';
+                document.getElementById('hg-progress').textContent = `Vraag ${this.currentQuestionIndex + 1}/${quiz.questions.length}`;
+                document.getElementById('hg-question-text').textContent = q.text;
+
+                const mediaBox = document.getElementById('hg-media-box');
+                const mediaHtml = this.renderMediaPlayerHtml(q);
+                if (mediaBox) {
+                    mediaBox.innerHTML = mediaHtml;
+                    mediaBox.classList.toggle('hidden', !mediaHtml);
+                }
+
+                const revealBanner = document.getElementById('hg-reveal-banner');
+                const revealText = document.getElementById('hg-reveal-text');
+                if (revealBanner && revealText) {
+                    if (this.answerRevealed) {
+                        let txt = '';
+                        if (q.format === 'mc' || q.format === 'speed_round') {
+                            const idx = Number(q.correctIndex) || 0;
+                            txt = `${['A','B','C','D'][idx]}. ${(q.options || [])[idx] || ''}`;
+                        } else if (q.format === 'slider' || q.format === 'slider_steal') {
+                            const winner = q.format === 'slider_steal' ? this.computeStealWinner(q) : null;
+                            txt = String(q.sliderAnswer ?? '') + (winner ? ` • ${winner.name} mag stelen!` : '');
+                        } else if (q.format === 'order') {
+                            txt = (q.orderItems || []).map((x, i) => `${i + 1}. ${x}`).join(' → ');
+                        } else if (q.format === 'map_pin') {
+                            txt = `Lat ${q.lat ?? 52.1326}, Lng ${q.lng ?? 5.2913}`;
+                        } else {
+                            txt = q.correctAnswer || 'Host beoordeelt';
+                        }
+                        revealText.textContent = txt;
+                        revealBanner.classList.remove('hidden');
+                    } else {
+                        revealBanner.classList.add('hidden');
+                    }
+                }
+
+                const body = document.getElementById('hg-question-body');
+                if (q.format === 'mc' || q.format === 'speed_round') {
+                    const correctIdx = Number(q.correctIndex) || 0;
+                    body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${(q.options || []).map((o, i) => {
+                        const isCorrect = this.answerRevealed && i === correctIdx;
+                        return `<div class="p-4 rounded-2xl border-[3px] font-show text-2xl ${isCorrect ? 'bg-emerald-400 border-gray-900' : 'bg-yellow-300 border-gray-900'}">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</div>`;
+                    }).join('')}</div>`;
+                } else if (q.format === 'map_pin') {
+                    body.innerHTML = `<div id="hg-reveal-map" class="w-full h-80 sm:h-96 rounded-2xl border-[3px] border-gray-900 bg-sky-100 overflow-hidden"></div>`;
+                    setTimeout(() => this.initHostRevealMap(q), 80);
+                } else if (q.format === 'slider_steal') {
+                    body.innerHTML = `<div class="bg-rose-100 border-2 border-gray-900 text-rose-900 rounded-2xl p-4 font-bold">Steelronde (${q.stealMode === 'exact' ? 'exact goed' : 'dichtste bij'}): ${q.stealPoints ?? 50} ptn</div>`;
+                } else {
+                    body.innerHTML = '';
+                }
+
+                const list = document.getElementById('hg-answers-list');
+                list.innerHTML = this.players.map(p => {
+                    const score = p.score || 0;
+                    const hasAns = p.answer !== null && p.answer !== undefined && String(p.answer).trim() !== '';
+                    const ansText = hasAns ? (Array.isArray(p.answer) ? p.answer.join(' → ') : String(p.answer)) : 'Nog geen antwoord';
+                    return `
+                        <div class="border-2 border-gray-900 bg-white rounded-2xl p-3 space-y-2 shadow-[3px_3px_0_#111827]">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold truncate">${this.escapeHtml(p.name)}</span>
+                                <span class="font-show text-xl ${score < 0 ? 'text-rose-600' : 'text-emerald-700'}">${score}</span>
+                            </div>
+                            <div class="text-xs bg-gray-50 border-2 border-gray-900 rounded-lg px-2 py-1.5 font-bold truncate">${this.answerRevealed ? this.escapeHtml(ansText) : (hasAns ? 'Antwoord binnen' : 'Wachten...')}</div>
+                            <div class="flex gap-2">
+                                <button onclick="app.adjustScore('${p.id}', -10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-rose-200 font-bold text-xs">-10</button>
+                                <button onclick="app.adjustScore('${p.id}', 10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-emerald-200 font-bold text-xs">+10</button>
+                                <button onclick="app.adjustScore('${p.id}', ${q.points || 100})" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-cyan-300 font-bold text-xs">+${q.points || 100}</button>
+                            </div>
+                        </div>`;
+                }).join('');
+            },
+
+            // --- SPELER ---
+            getSavedPlayerSession() {
+                try {
+                    return JSON.parse(sessionStorage.getItem('gameshow_player_session')) || JSON.parse(localStorage.getItem('gameshow_player_session'));
+                } catch (e) { return null; }
+            },
+
+            savePlayerState() {
+                if (!this.roomCode) return;
+                const payload = JSON.stringify({
+                    index: this.currentQuestionIndex,
+                    question: this._lastPlayerQuestion || null,
+                    revealed: this._lastPlayerRevealed || false,
+                    players: this.players || [],
+                    lastAnswer: this._lastPlayerAnswer ?? null
+                });
+                try { sessionStorage.setItem('gameshow_player_state_' + this.roomCode, payload); } catch (e) {}
+                try { localStorage.setItem('gameshow_player_state_' + this.roomCode, payload); } catch (e) {}
+            },
+
+            restorePlayerState(code) {
+                try {
+                    const raw = sessionStorage.getItem('gameshow_player_state_' + code) || localStorage.getItem('gameshow_player_state_' + code);
+                    if (!raw) return false;
+                    const st = JSON.parse(raw);
+                    if (!st?.question) return false;
+                    this.currentQuestionIndex = Number(st.index) || 0;
+                    this._lastPlayerQuestion = st.question;
+                    this._lastPlayerRevealed = Boolean(st.revealed);
+                    this._lastPlayerAnswer = st.lastAnswer ?? null;
+                    if (Array.isArray(st.players)) { this.players = st.players; this.renderLeaderboard(); }
+                    if (st.revealed) this.renderPlayerReveal(st.question);
+                    else this.renderPlayerQuestion(st.question);
+                    this.setPlayerConnectionStatus('Hersteld • opnieuw verbinden...', false);
+                    return true;
+                } catch (e) { return false; }
+            },
+
+            joinAsPlayer() {
+                const code = (document.getElementById('join-code')?.value || '').replace(/\D/g, '').trim();
+                const name = (document.getElementById('join-name')?.value || '').trim();
+                if (!code || !name) { this.showNotice('Vul kamercode en naam in.', true); return; }
+                const existing = this.getSavedPlayerSession();
+                const playerId = (existing && existing.code === code && existing.playerId) ? existing.playerId : ('p_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+                const sessionData = JSON.stringify({ code, playerId, name });
+                try { sessionStorage.setItem('gameshow_player_session', sessionData); } catch (e) {}
+                try { localStorage.setItem('gameshow_player_session', sessionData); } catch (e) {}
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('code', code);
+                    url.searchParams.set('pid', playerId);
+                    url.searchParams.set('name', name);
+                    history.replaceState(null, '', url.toString());
+                } catch (e) {}
+                this.rejoinAsPlayer(code, playerId, name);
+            },
+
+            setPlayerConnectionStatus(text, isConnected = false) {
+                const el = document.getElementById('pg-conn-status');
+                if (!el) return;
+                el.textContent = text;
+                el.className = isConnected
+                    ? 'inline-block px-3 py-1 rounded-full border-2 border-gray-900 bg-emerald-300 text-gray-900 text-xs font-bold'
+                    : 'inline-block px-3 py-1 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold';
+            },
+
+            rejoinAsPlayer(code, playerId, name) {
+                this.roomCode = String(code).replace(/\D/g, '').trim();
+                this.playerId = playerId;
+                this.playerName = name;
+                this._lastRenderedQKey = null;
+                document.getElementById('pg-room-badge').textContent = 'Kamer ' + this.roomCode;
+                document.getElementById('pg-player-badge').textContent = name;
+                this.showView('player-game');
+
+                if (!this.restorePlayerState(this.roomCode)) {
+                    document.getElementById('pg-content').innerHTML = `
+                        <div class="text-center py-6 space-y-5">
+                            <div class="text-3xl font-show text-orange-600">Je zit in de wachtruimte!</div>
+                            <div><span id="pg-conn-status" class="inline-block px-3 py-1 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold">Verbinden met host...</span></div>
+                            <div class="relative mx-auto w-[224px] h-24 flex items-center justify-between px-2 pt-2">
+                                <div class="w-11 h-11 rounded-2xl bg-amber-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></div>
+                                <div class="w-11 h-11 rounded-2xl bg-cyan-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-sliders"></i></div>
+                                <div class="w-11 h-11 rounded-2xl bg-sky-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></div>
+                                <div class="w-11 h-11 rounded-2xl bg-rose-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></div>
+                                <div class="animate-scan-formats pointer-events-none absolute left-0 top-3 text-4xl text-orange-600"><i class="fa-solid fa-magnifying-glass"></i></div>
+                            </div>
+                        </div>`;
+                }
+
+                const joinPayload = { type: 'join', playerId, name };
+                const sendJoin = () => {
+                    if (this.channel) { try { this.channel.postMessage(joinPayload); } catch (e) {} }
+                    if (this.playerConn?.open) { try { this.playerConn.send(joinPayload); } catch (e) {} }
+                };
+
+                try {
+                    if (this.channel) this.channel.close();
+                    this.channel = new BroadcastChannel('gameshow_' + this.roomCode);
+                    this.channel.onmessage = (e) => this.handlePlayerMessage(e.data);
+                } catch (e) {}
+
+                const connectPeer = () => {
+                    if (typeof Peer === 'undefined' || this._peerConnecting || this.playerConn?.open) return;
+                    this._peerConnecting = true;
+                    try {
+                        const openConn = () => {
+                            const conn = this.peer.connect('gameshow-' + this.roomCode, { reliable: true });
+                            this.playerConn = conn;
+                            conn.on('open', () => { this._peerConnecting = false; sendJoin(); this.sendPlayerSync(); });
+                            conn.on('data', (d) => this.handlePlayerMessage(d));
+                            conn.on('close', () => { this.playerConn = null; this._peerConnecting = false; });
+                            conn.on('error', () => { this.playerConn = null; this._peerConnecting = false; });
+                        };
+                        if (this.peer && !this.peer.destroyed && this.peer.open) { openConn(); return; }
+                        if (this.peer && !this.peer.destroyed) this.peer.destroy();
+                        this.peer = new Peer(PEER_CONFIG);
+                        this.peer.on('open', openConn);
+                        this.peer.on('error', () => { this._peerConnecting = false; });
+                    } catch (e) { this._peerConnecting = false; }
+                };
+                connectPeer();
+                sendJoin();
+
+                if (this._joinRetryTimer) clearInterval(this._joinRetryTimer);
+                this._joinAckReceived = false;
+                this._joinRetryTimer = setInterval(() => {
+                    if (this.currentView !== 'player-game') { clearInterval(this._joinRetryTimer); return; }
+                    if (!this._joinAckReceived) sendJoin();
+                    if (!this.playerConn?.open) connectPeer();
+                    this.sendPlayerSync();
+                }, 3000);
+            },
+
+            sendPlayerSync() {
+                const payload = { type: 'request_sync', playerId: this.playerId, name: this.playerName };
+                if (this.channel) { try { this.channel.postMessage(payload); } catch (e) {} }
+                if (this.playerConn?.open) { try { this.playerConn.send(payload); } catch (e) {} }
+            },
+
+            handlePlayerMessage(msg) {
+                if (!msg?.type) return;
+                if (msg.type === 'steal_event') {
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
+                    this.showStealOverlay(msg.victimName, msg.points);
+                    return;
+                }
+                if (msg.type === 'joined_ack' && msg.playerId === this.playerId) {
+                    this._joinAckReceived = true;
+                    this.setPlayerConnectionStatus('Verbonden met host!', true);
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
+                    if (msg.started) this.sendPlayerSync();
+                } else if (msg.type === 'kicked' && msg.playerId === this.playerId) {
+                    try { sessionStorage.removeItem('gameshow_player_session'); localStorage.removeItem('gameshow_player_session'); } catch (e) {}
+                    this.showView('player-join');
+                } else if (msg.type === 'score_update' && Array.isArray(msg.players)) {
+                    this.players = msg.players; this.renderLeaderboard(); this.savePlayerState();
+                } else if (msg.type === 'reveal_update' && msg.question) {
+                    this._lastPlayerQuestion = msg.question;
+                    this._lastPlayerRevealed = Boolean(msg.revealed);
+                    this._stealEligiblePlayerId = msg.stealWinnerId || null;
+                    this._stealPointsForQuestion = Number(msg.stealPoints) || 50;
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); }
+                    this.savePlayerState();
+                    if (msg.revealed) this.renderPlayerReveal(msg.question, Boolean(msg.stealUsed));
+                } else if (msg.type === 'question' && msg.question) {
+                    this.currentQuestionIndex = Number(msg.index) || 0;
+                    this._lastPlayerQuestion = msg.question;
+                    this._lastPlayerRevealed = Boolean(msg.revealed);
+                    this._stealEligiblePlayerId = null;
+                    this._stealSelectedVictimId = null;
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); }
+                    this.savePlayerState();
+                    const qKey = `${msg.index}_${msg.question.id}`;
+                    if (this._lastRenderedQKey === qKey) {
+                        if (msg.revealed) this.renderPlayerReveal(msg.question);
+                        return;
+                    }
+                    this._lastRenderedQKey = qKey;
+                    if (msg.revealed) this.renderPlayerReveal(msg.question);
+                    else this.renderPlayerQuestion(msg.question);
+                }
+            },
+
+            submitPlayerAnswer(val) {
+                clearInterval(this._playerTimerInterval);
+                this._lastPlayerAnswer = val;
+                this.savePlayerState();
+                const payload = { type: 'answer', playerId: this.playerId, value: val };
+                if (this.channel) { try { this.channel.postMessage(payload); } catch (e) {} }
+                if (this.playerConn?.open) { try { this.playerConn.send(payload); } catch (e) {} }
+                document.getElementById('pg-content').innerHTML = `
+                    <div class="text-center py-8 space-y-2">
+                        <div class="text-4xl text-emerald-600"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="font-show text-3xl text-emerald-700">Antwoord verzonden!</div>
+                        <div class="text-sm font-bold text-gray-600">Wachten op de volgende vraag...</div>
+                    </div>`;
+            },
+
+            submitStealTarget(victimId) {
+                if (!victimId || this._stealSelectedVictimId) return;
+                this._stealSelectedVictimId = victimId;
+                const payload = { type: 'steal_target', playerId: this.playerId, victimId };
+                if (this.channel) { try { this.channel.postMessage(payload); } catch (e) {} }
+                if (this.playerConn?.open) { try { this.playerConn.send(payload); } catch (e) {} }
+                this.showNotice('Steelactie verstuurd!');
+            },
+
+            renderPlayerReveal(q, stealUsed = false) {
+                clearInterval(this._playerTimerInterval);
+                document.getElementById('pg-timer-badge')?.classList.add('hidden');
+                const box = document.getElementById('pg-content');
+                if (!box) return;
+                const myAns = this._lastPlayerAnswer;
+                const myAnsStr = myAns !== null && myAns !== undefined ? (Array.isArray(myAns) ? myAns.join(' → ') : String(myAns)) : 'Geen antwoord';
+
+                let stealHtml = '';
+                if (q.format === 'slider_steal' && this._stealEligiblePlayerId === this.playerId && !stealUsed && !this._stealSelectedVictimId) {
+                    const targets = this.players.filter(p => p.id !== this.playerId);
+                    stealHtml = `
+                        <div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[4px_4px_0_#111827]">
+                            <div class="font-show text-2xl text-rose-700">Jij zat het dichtste bij! Kies van wie je ${this._stealPointsForQuestion} punten steelt:</div>
+                            <div class="grid gap-2">
+                                ${targets.map(t => `<button onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-2.5 px-4 text-lg flex justify-between"><span>${this.escapeHtml(t.name)}</span><span>${t.score || 0} ptn</span></button>`).join('')}
+                            </div>
+                        </div>`;
+                }
+
+                box.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="text-xs font-bold uppercase text-amber-800">${this.escapeHtml(q.round || 'Vraag')}</div>
+                        <h3 class="font-show text-3xl text-gray-900">${this.escapeHtml(q.text)}</h3>
+                        <div class="bg-white border-4 border-gray-900 rounded-2xl p-4 shadow-[4px_4px_0_#111827]">
+                            <div class="text-xs font-bold uppercase text-gray-600">Jouw antwoord</div>
+                            <div class="font-show text-2xl mt-1">${this.escapeHtml(myAnsStr)}</div>
+                        </div>
+                        ${stealHtml}
+                    </div>`;
+            },
+
+            moveOrderItem(fromIdx, toIdx) {
+                if (toIdx < 0 || toIdx >= this._playerOrderList.length) return;
+                const [item] = this._playerOrderList.splice(fromIdx, 1);
+                this._playerOrderList.splice(toIdx, 0, item);
+                this.renderOrderListDom();
+            },
+
+            renderOrderListDom() {
+                const container = document.getElementById('pg-order-list');
+                if (!container) return;
+                container.innerHTML = this._playerOrderList.map((item, idx) => `
+                    <div draggable="true"
+                         ondragstart="app._dragOrderIdx=${idx}"
+                         ondragover="event.preventDefault()"
+                         ondrop="app.moveOrderItem(app._dragOrderIdx, ${idx})"
+                         class="flex items-center justify-between gap-2 bg-yellow-100 border-2 border-gray-900 rounded-xl px-3.5 py-3 cursor-grab active:cursor-grabbing shadow-[2px_2px_0_#111827]">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-white border-2 border-gray-900 font-show text-base flex items-center justify-center">${idx + 1}</span>
+                            <span class="font-bold truncate">${this.escapeHtml(item)}</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="app.moveOrderItem(${idx}, ${idx - 1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs font-bold"><i class="fa-solid fa-arrow-up"></i></button>
+                            <button type="button" onclick="app.moveOrderItem(${idx}, ${idx + 1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs font-bold"><i class="fa-solid fa-arrow-down"></i></button>
+                        </div>
+                    </div>`).join('');
+            },
+
+            startPlayerTimer(q) {
+                clearInterval(this._playerTimerInterval);
+                const badge = document.getElementById('pg-timer-badge');
+                if (!q || q.timerEnabled === false) {
+                    if (badge) badge.classList.add('hidden');
+                    return;
+                }
+                this._playerTimeLeft = Math.max(5, Number(q.timerSec) || 30);
+                if (badge) { badge.textContent = `${this._playerTimeLeft}s`; badge.classList.remove('hidden'); }
+                this._playerTimerInterval = setInterval(() => {
+                    this._playerTimeLeft--;
+                    if (badge) badge.textContent = `${Math.max(0, this._playerTimeLeft)}s`;
+                    if (this._playerTimeLeft <= 0) clearInterval(this._playerTimerInterval);
+                }, 1000);
+            },
+
+            renderPlayerQuestion(q) {
+                this.startPlayerTimer(q);
+                const box = document.getElementById('pg-content');
+                const mediaHtml = this.renderMediaPlayerHtml(q);
+                let inputHtml = '';
+                if (q.format === 'mc' || q.format === 'speed_round') {
+                    inputHtml = `<div class="grid gap-3">${(q.options || []).map((o, i) => `<button onclick="app.submitPlayerAnswer('${this.escapeHtml(o).replace(/'/g, "\\'")}')" class="btn-3d btn-amber w-full py-4 px-4 text-left text-xl">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</button>`).join('')}</div>`;
+                } else if (q.format === 'slider' || q.format === 'slider_steal') {
+                    const min = q.sliderMin ?? 0, max = q.sliderMax ?? 100, step = q.sliderStep ?? 1, mid = Math.round((min + max) / 2);
+                    inputHtml = `
+                        <div class="space-y-4">
+                            <div class="text-center font-show text-5xl text-orange-600" id="pg-sl-val">${mid}</div>
+                            <input id="pg-sl-input" type="range" min="${min}" max="${max}" step="${step}" value="${mid}" oninput="document.getElementById('pg-sl-val').textContent=this.value" class="w-full accent-orange-500">
+                            <button onclick="app.submitPlayerAnswer(Number(document.getElementById('pg-sl-input').value))" class="btn-3d btn-teal w-full py-3 text-xl">Bevestig getal</button>
+                        </div>`;
+                } else if (q.format === 'order') {
+                    const base = [...(q.orderItems || [])];
+                    for (let i = base.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [base[i], base[j]] = [base[j], base[i]];
+                    }
+                    this._playerOrderList = base;
+                    inputHtml = `
+                        <div class="space-y-3">
+                            <div class="text-xs font-bold text-amber-900">Sleep de opties in de juiste volgorde (of gebruik de pijltjes):</div>
+                            <div id="pg-order-list" class="space-y-2"></div>
+                            <button onclick="app.submitPlayerAnswer(app._playerOrderList)" class="btn-3d btn-teal w-full py-3 text-xl">Bevestig volgorde</button>
+                        </div>`;
+                } else if (q.format === 'map_pin') {
+                    inputHtml = `
+                        <div class="space-y-3">
+                            <div id="player-map" class="w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100 overflow-hidden"></div>
+                            <div id="pg-map-coords" class="text-center text-xs font-bold text-gray-700">Nog geen speld geplaatst</div>
+                            <button id="pg-map-submit" onclick="app.submitPlayerMapPin()" disabled class="btn-3d btn-teal w-full py-3 text-xl opacity-50 cursor-not-allowed">Bevestig speld</button>
+                        </div>`;
+                } else {
+                    inputHtml = `
+                        <div class="space-y-3">
+                            <input id="pg-open-input" type="text" placeholder="Typ je antwoord..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 font-bold">
+                            <button onclick="app.submitPlayerAnswer(document.getElementById('pg-open-input').value)" class="btn-3d btn-teal w-full py-3 text-xl">Verstuur antwoord</button>
+                        </div>`;
+                }
+                box.innerHTML = `<div class="space-y-4"><div class="text-xs font-bold uppercase text-amber-800">${this.escapeHtml(q.round || 'Vraag')}</div><h3 class="font-show text-3xl text-gray-900">${this.escapeHtml(q.text)}</h3>${mediaHtml}${inputHtml}</div>`;
+                if (q.format === 'order') this.renderOrderListDom();
+                if (q.format === 'map_pin') setTimeout(() => this.initPlayerMap(q), 80);
+            },
+
+            initPlayerMap() {
+                const el = document.getElementById('player-map');
+                if (!el || typeof L === 'undefined') return;
+                if (this.playerMap) { this.playerMap.remove(); this.playerMap = null; }
+                this.playerMarker = null;
+                this.playerMap = L.map(el, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
+                this.createNoLabelTileLayer(this.playerMap);
+                const updateCoords = (latlng) => {
+                    const coordsEl = document.getElementById('pg-map-coords');
+                    const btnEl = document.getElementById('pg-map-submit');
+                    if (coordsEl) coordsEl.textContent = `Gekozen plek: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`;
+                    if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('opacity-50', 'cursor-not-allowed'); }
+                };
+                this.playerMap.on('click', (e) => {
+                    if (!this.playerMarker) {
+                        this.playerMarker = L.marker(e.latlng, { draggable: true }).addTo(this.playerMap);
+                        this.playerMarker.on('dragend', () => updateCoords(this.playerMarker.getLatLng()));
+                    } else {
+                        this.playerMarker.setLatLng(e.latlng);
+                    }
+                    updateCoords(e.latlng);
+                });
+                setTimeout(() => this.playerMap?.invalidateSize(), 200);
+            },
+
+            submitPlayerMapPin() {
+                if (!this.playerMarker) return;
+                const p = this.playerMarker.getLatLng();
+                this.submitPlayerAnswer(`${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`);
+            },
+
+            parseLatLng(val) {
+                if (!val) return null;
+                const parts = String(val).split(',').map(s => Number(s.trim()));
+                return (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) ? { lat: parts[0], lng: parts[1] } : null;
+            },
+
+            haversineKm(lat1, lng1, lat2, lng2) {
+                const R = 6371, toRad = d => (d * Math.PI) / 180;
+                const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+                const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            },
+
+            initHostRevealMap(q) {
+                const el = document.getElementById('hg-reveal-map');
+                if (!el || typeof L === 'undefined') return;
+                if (this.hostRevealMap) { this.hostRevealMap.remove(); this.hostRevealMap = null; }
+                const targetLat = Number(q?.lat ?? 52.1326), targetLng = Number(q?.lng ?? 5.2913);
+                const map = L.map(el, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
+                this.hostRevealMap = map;
+                this.createNoLabelTileLayer(map);
+
+                const overlayLayer = L.layerGroup().addTo(map);
+                if (this.answerRevealed) {
+                    const bounds = L.latLngBounds([[targetLat, targetLng]]);
+                    if (q?.mapMode !== 'closest') {
+                        L.circle([targetLat, targetLng], { radius: (Number(q?.radiusKm) || 25) * 1000, color: '#10b981', fillColor: '#10b981', fillOpacity: 0.18, weight: 2 }).addTo(overlayLayer);
+                    }
+                    const targetIcon = L.divIcon({ className: '', html: `<div style="width:20px;height:20px;border-radius:9999px;background:#10b981;border:3px solid #111827;"></div>`, iconSize: [20, 20], iconAnchor: [10, 10] });
+                    L.marker([targetLat, targetLng], { icon: targetIcon }).addTo(overlayLayer).bindTooltip('Juiste plek', { permanent: true, direction: 'top', offset: [0, -10] });
+
+                    const colors = ['#f97316', '#3b82f6', '#ec4899', '#8b5cf6', '#eab308', '#ef4444'];
+                    this.players.forEach((p, idx) => {
+                        const coords = this.parseLatLng(p.answer);
+                        if (!coords) return;
+                        const color = colors[idx % colors.length];
+                        const distKm = this.haversineKm(coords.lat, coords.lng, targetLat, targetLng);
+                        const distLabel = distKm < 10 ? `${distKm.toFixed(1)} km` : `${Math.round(distKm)} km`;
+                        bounds.extend([coords.lat, coords.lng]);
+                        const line = L.polyline([[coords.lat, coords.lng], [targetLat, targetLng]], {
+                            color,
+                            weight: 3.5,
+                            opacity: 0.95,
+                            dashArray: '8 8'
+                        }).addTo(overlayLayer);
+                        line.bringToFront();
+                        const pinIcon = L.divIcon({ className: '', html: `<div style="width:16px;height:16px;border-radius:9999px;background:${color};border:2.5px solid #111827;"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] });
+                        L.marker([coords.lat, coords.lng], { icon: pinIcon }).addTo(overlayLayer).bindTooltip(`${this.escapeHtml(p.name)} (${distLabel})`, { permanent: true, direction: 'top', offset: [0, -8] });
+                    });
+                    if (bounds.isValid() && this.players.some(p => this.parseLatLng(p.answer))) map.fitBounds(bounds.pad(0.25), { maxZoom: 12 });
+                }
+                setTimeout(() => { overlayLayer.eachLayer(l => l.bringToFront && l.bringToFront()); map.invalidateSize(); }, 350);
+            },
+
+            escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
