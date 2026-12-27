@@ -4,17 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gameshow</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cartoon / Strip Lettertypes: Bangers + Comic Neue -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome klassieke iconen -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <!-- Leaflet voor Speld op de kaart -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- PeerJS voor telefoons op verschillende apparaten -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- QRCode.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        :root { --ink: #111827; --bg-cream: #fff8dc; }
+        :root {
+            --ink: #111827;
+            --bg-cream: #fff8dc;
+        }
         body {
             font-family: 'Comic Neue', sans-serif;
             background-color: var(--bg-cream);
@@ -23,7 +32,10 @@
             color: var(--ink);
             min-height: 100vh;
         }
-        h1, h2, h3, h4, .font-show { font-family: 'Bangers', cursive; letter-spacing: 0.05em; }
+        h1, h2, h3, h4, .font-show {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.05em;
+        }
         .font-num {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-variant-numeric: tabular-nums;
@@ -42,6 +54,7 @@
             border: 3px solid var(--ink);
             font-family: 'Bangers', cursive;
             letter-spacing: 0.06em;
+            font-weight: 400;
         }
         .btn-3d:hover { transform: translate(-1px, -1px); }
         .btn-3d:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink) !important; }
@@ -52,7 +65,35 @@
         .btn-danger  { background: #fb7185; color: #fff;    box-shadow: 4px 4px 0 var(--ink); }
         .btn-red     { background: #ef4444; color: #fff;    box-shadow: 4px 4px 0 var(--ink); }
         .btn-green   { background: #4ade80; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
+
+        @keyframes scanFormats {
+            0%   { transform: translate(0px, 0px) rotate(-10deg); }
+            16%  { transform: translate(56px, -6px) rotate(6deg); }
+            33%  { transform: translate(112px, 0px) rotate(-6deg); }
+            50%  { transform: translate(168px, -6px) rotate(10deg); }
+            66%  { transform: translate(112px, 6px) rotate(-8deg); }
+            83%  { transform: translate(56px, 4px) rotate(6deg); }
+            100% { transform: translate(0px, 0px) rotate(-10deg); }
+        }
+        .animate-scan-formats { animation: scanFormats 5.5s ease-in-out infinite; }
         .leaflet-control-zoom { display: none !important; }
+
+        @keyframes phoneFloat {
+            0%, 100% { transform: rotate(-7deg) translateY(0px); }
+            50%      { transform: rotate(-5deg) translateY(-10px); }
+        }
+        .quiz-phone { animation: phoneFloat 4s ease-in-out infinite; }
+        @keyframes phoneSlide {
+            0%, 18%  { opacity: 1; transform: translateY(0); }
+            20%, 98% { opacity: 0; transform: translateY(10px); }
+            100%     { opacity: 0; transform: translateY(10px); }
+        }
+        .phone-slide { position: absolute; inset: 0; opacity: 0; animation: phoneSlide 15s infinite; }
+        .phone-slide-1 { animation-delay: 0s; }
+        .phone-slide-2 { animation-delay: 3s; }
+        .phone-slide-3 { animation-delay: 6s; }
+        .phone-slide-4 { animation-delay: 9s; }
+        .phone-slide-5 { animation-delay: 12s; }
 
         @keyframes teamFlashRed {
             0%, 100% { background: #ef4444; color: #ffffff; transform: scale(1); }
@@ -76,6 +117,7 @@
     </style>
 </head>
 <body class="overflow-x-hidden">
+    <!-- Globale melding -->
     <div id="global-error-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-600 text-white px-5 py-3 rounded-2xl border-2 border-gray-900 shadow-[4px_4px_0_#111827] font-bold text-sm"></div>
 
     <!-- Geel Cartoon Steel-Scherm -->
@@ -97,88 +139,226 @@
     <!-- Header -->
     <header class="sticky top-0 z-30 bg-yellow-300/95 backdrop-blur-md border-b-4 border-gray-900 px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <button onclick="app.showView('home')" class="flex items-center gap-2 text-left">
+            <button onclick="app.showView('home')" class="flex items-center gap-2 text-left group">
+                <svg viewBox="0 0 76 68" class="w-12 h-11 sm:w-14 sm:h-12 shrink-0 group-hover:rotate-6 transition" xmlns="http://www.w3.org/2000/svg" aria-label="1-2-3 Podium Logo">
+                    <rect x="10" y="38" width="18" height="24" rx="2" fill="#111827"/>
+                    <rect x="30" y="24" width="18" height="38" rx="2" fill="#111827"/>
+                    <rect x="50" y="42" width="18" height="20" rx="2" fill="#111827"/>
+                    <rect x="6" y="34" width="18" height="24" rx="2" fill="#22d3ee" stroke="#111827" stroke-width="3.5"/>
+                    <rect x="26" y="20" width="18" height="38" rx="2" fill="#fde047" stroke="#111827" stroke-width="3.5"/>
+                    <rect x="46" y="38" width="18" height="20" rx="2" fill="#c084fc" stroke="#111827" stroke-width="3.5"/>
+                    <path d="M28 16 L26 9 L31.5 13 L35 7 L38.5 13 L44 9 L42 16 Z" fill="#fde047" stroke="#111827" stroke-width="2.3" stroke-linejoin="round"/>
+                    <text x="15" y="32" text-anchor="middle" font-family="Comic Neue, sans-serif" font-weight="700" font-size="6.2" fill="#111827">TWEE</text>
+                    <text x="35" y="18.5" text-anchor="middle" font-family="Comic Neue, sans-serif" font-weight="700" font-size="6.2" fill="#111827">EEN</text>
+                    <text x="55" y="36" text-anchor="middle" font-family="Comic Neue, sans-serif" font-weight="700" font-size="6.2" fill="#111827">DRIE</text>
+                    <text x="15" y="51" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="13" fill="#111827">2</text>
+                    <text x="35" y="43" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="17" fill="#111827">1</text>
+                    <text x="55" y="53" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="12" fill="#111827">3</text>
+                </svg>
                 <div>
-                    <div class="font-show text-2xl sm:text-3xl leading-none text-gray-900">Gameshow</div>
+                    <div class="font-show text-2xl sm:text-3xl leading-none text-gray-900 tracking-wide">Gameshow</div>
                     <div class="text-[10px] sm:text-[11px] font-bold text-gray-800 uppercase tracking-wider">Live Quiz Studio</div>
                 </div>
             </button>
             <div class="flex items-center gap-1.5 sm:gap-2">
-                <button onclick="app.showView('home')" class="btn-3d btn-amber px-3 py-1.5 text-sm sm:text-base">Home</button>
-                <button onclick="app.showView('dashboard')" class="btn-3d btn-violet px-3 py-1.5 text-sm sm:text-base">Host Dashboard</button>
-                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green px-3 py-1.5 text-sm sm:text-base">Hervat Live</button>
-                <button onclick="app.showView('player-join')" class="btn-3d btn-teal px-3 py-1.5 text-sm sm:text-base">Deelnemen</button>
+                <button onclick="app.showView('home')" class="btn-3d btn-amber px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Home</span></button>
+                <button onclick="app.showView('dashboard')" class="btn-3d btn-violet px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base">Host Dashboard</button>
+                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base items-center gap-1.5">
+                    <i class="fa-solid fa-play"></i> <span>Hervat Live</span>
+                </button>
+                <button onclick="app.showView('player-join')" class="btn-3d btn-teal px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base">Deelnemen</button>
             </div>
         </div>
     </header>
 
-    <!-- Leaderboard -->
+    <!-- Inklapbare Live Tussenstand -->
     <aside id="leaderboard-drawer" class="hidden fixed top-20 right-0 z-40 flex items-start transition-transform duration-300 translate-x-[calc(100%-3.25rem)]">
-        <button onclick="app.toggleLeaderboard()" class="bg-yellow-300 text-gray-900 font-show px-2.5 py-4 rounded-l-2xl border-2 border-r-0 border-gray-900 shadow-[-3px_3px_0_#111827] flex flex-col items-center gap-1">
-            <i class="fa-solid fa-trophy"></i>
-            <span class="text-sm uppercase" style="writing-mode: vertical-rl;">Stand</span>
+        <button onclick="app.toggleLeaderboard()" id="leaderboard-tab" class="bg-yellow-300 text-gray-900 font-show px-2.5 py-4 rounded-l-2xl border-2 border-r-0 border-gray-900 shadow-[-3px_3px_0_#111827] flex flex-col items-center gap-1">
+            <span class="text-lg"><i class="fa-solid fa-trophy"></i></span>
+            <span class="text-sm tracking-wider uppercase" style="writing-mode: vertical-rl;">Stand</span>
         </button>
         <div class="w-72 max-w-[80vw] bg-[#fffcf7] border-4 border-gray-900 rounded-bl-2xl shadow-[-6px_6px_0_#111827] p-4 max-h-[75vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-show text-2xl text-orange-600">Live Tussenstand</h3>
-                <button onclick="app.toggleLeaderboard()" class="text-xs font-bold text-gray-600">Sluit</button>
+                <button onclick="app.toggleLeaderboard()" class="text-xs font-bold text-gray-600 hover:text-gray-900 px-2 py-1">Sluit</button>
             </div>
             <div id="leaderboard-list" class="space-y-2 text-sm"></div>
         </div>
     </aside>
 
+    <!-- Main Content -->
     <main class="max-w-6xl mx-auto px-4 py-6 pb-20">
-        <!-- HOME -->
-        <section id="view-home" class="show-card p-8 text-center space-y-5 bg-gradient-to-br from-yellow-100 via-orange-50 to-pink-50">
-            <h1 class="font-show text-5xl sm:text-7xl text-orange-500 drop-shadow-[3px_3px_0_#111827]">Maak &amp; Speel jouw eigen Gameshow!</h1>
-            <p class="font-bold text-gray-800 max-w-xl mx-auto">Bouw complete quizzen met rondes, sliders, kaarten en snelheidsrondes. Deel de QR-code en speel live mee vanaf elke telefoon!</p>
-            <div class="flex flex-wrap justify-center gap-3">
-                <button onclick="app.showView('dashboard')" class="btn-3d btn-primary px-6 py-3.5 text-2xl">Start als Host</button>
-                <button onclick="app.showView('player-join')" class="btn-3d btn-teal px-6 py-3.5 text-2xl">Speel Mee</button>
+        <!-- VIEW: HOME -->
+        <section id="view-home" class="space-y-6">
+            <div class="show-card p-5 sm:p-10 bg-gradient-to-br from-yellow-100 via-orange-50 to-pink-50">
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="text-center md:text-left">
+                        <div class="relative inline-block mb-5 -rotate-2 skew-x-[-10deg]">
+                            <span class="absolute -inset-x-3 -inset-y-1 bg-yellow-300 border-2 border-gray-900 shadow-[3px_3px_0_#111827] rounded-sm"></span>
+                            <span class="relative block font-show text-lg sm:text-xl text-gray-900 uppercase tracking-wider px-2">Welkom bij de show</span>
+                        </div>
+                        <h1 class="font-show text-4xl sm:text-6xl lg:text-7xl text-orange-500 drop-shadow-[3px_3px_0_#111827] mb-3 leading-tight">Maak &amp; Speel jouw eigen Gameshow!</h1>
+                        <p class="text-gray-800 text-sm sm:text-lg max-w-xl mx-auto md:mx-0 mb-6 sm:mb-8 font-bold">
+                            Bouw complete quizzen met rondes, sliders, kaarten en snelheidsrondes. Deel de QR-code en speel live mee vanaf elke telefoon!
+                        </p>
+                        <div class="flex flex-col sm:flex-row items-stretch justify-center md:justify-start gap-3 sm:gap-4 w-full max-w-md mx-auto md:mx-0 md:max-w-none">
+                            <button onclick="app.showView('dashboard')" class="btn-3d btn-primary flex-1 px-5 py-3.5 sm:py-4 text-xl sm:text-2xl flex items-center justify-center gap-3 whitespace-nowrap">
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-yellow-300 border-2 border-gray-900 flex items-center justify-center text-gray-900 shadow-[2px_2px_0_#111827]"><i class="fa-solid fa-crown text-base sm:text-lg"></i></span>
+                                Start als Host
+                            </button>
+                            <button onclick="app.showView('player-join')" class="btn-3d btn-teal flex-1 px-5 py-3.5 sm:py-4 text-xl sm:text-2xl flex items-center justify-center gap-3 whitespace-nowrap">
+                                <span class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-white border-2 border-gray-900 flex items-center justify-center text-gray-900 shadow-[2px_2px_0_#111827]"><i class="fa-solid fa-gamepad text-base sm:text-lg"></i></span>
+                                Speel Mee
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center py-4">
+                        <div class="quiz-phone relative w-[240px] sm:w-[290px] h-[470px] sm:h-[550px] bg-gray-900 rounded-[2.75rem] sm:rounded-[3rem] p-2.5 sm:p-3 border-4 border-gray-900 shadow-[10px_10px_0_rgba(17,24,39,0.28)]">
+                            <div class="absolute -left-[7px] top-24 w-[5px] h-10 bg-gray-800 rounded-l-md"></div>
+                            <div class="absolute -left-[7px] top-36 w-[5px] h-14 bg-gray-800 rounded-l-md"></div>
+                            <div class="absolute -right-[7px] top-32 w-[5px] h-16 bg-gray-800 rounded-r-md"></div>
+                            <div class="relative w-full h-full bg-[#fffcf7] rounded-[2.4rem] overflow-hidden flex flex-col border-2 border-gray-800">
+                                <div class="flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-bold text-gray-900 bg-yellow-200/80 border-b-2 border-gray-900">
+                                    <span class="font-num">19:42</span>
+                                    <div class="w-20 h-5 bg-gray-900 rounded-full"></div>
+                                    <div class="flex items-center gap-1">
+                                        <i class="fa-solid fa-wifi text-[10px]"></i>
+                                        <i class="fa-solid fa-battery-full text-xs"></i>
+                                    </div>
+                                </div>
+                                <div class="relative flex-1 p-4">
+                                    <div class="phone-slide phone-slide-1 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-amber-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Multiple Choice</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Wat is de hoofdstad van Nederland?</div>
+                                        </div>
+                                        <div class="space-y-2.5 my-4">
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-emerald-300 shadow-[3px_3px_0_#111827] font-bold text-sm flex items-center justify-between">
+                                                <span>A. Amsterdam</span>
+                                                <i class="fa-solid fa-circle-check text-emerald-900 text-lg"></i>
+                                            </div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">B. Rotterdam</div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">C. Utrecht</div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">D. Den Haag</div>
+                                        </div>
+                                        <div class="text-center font-num text-xl text-emerald-700">+100 ptn!</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-2 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-cyan-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Slider</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Hoeveel inwoners heeft Leiden?</div>
+                                        </div>
+                                        <div class="my-6 text-center space-y-4">
+                                            <div class="font-num text-4xl text-orange-500 drop-shadow-[2px_2px_0_#111827]">130.000</div>
+                                            <div class="w-full h-4 bg-gray-200 rounded-full border-2 border-gray-900 relative">
+                                                <div class="h-full w-2/3 bg-orange-400 rounded-full"></div>
+                                                <div class="w-6 h-6 bg-yellow-300 border-2 border-gray-900 rounded-full absolute top-1/2 -translate-y-1/2 left-2/3 -translate-x-1/2 shadow-[2px_2px_0_#111827]"></div>
+                                            </div>
+                                        </div>
+                                        <div class="p-3 rounded-xl border-2 border-gray-900 bg-cyan-300 shadow-[3px_3px_0_#111827] text-center font-show text-lg">Bevestig getal</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-3 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-sky-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Speld op de kaart</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Waar ligt Leiden?</div>
+                                        </div>
+                                        <div class="relative flex-1 my-3 rounded-2xl border-2 border-gray-900 overflow-hidden bg-[#aadaff]">
+                                            <svg viewBox="0 0 240 240" class="w-full h-full">
+                                                <path d="M85,0 L240,0 L240,240 L20,240 C35,190 55,130 85,0 Z" fill="#e9f5db" stroke="#111827" stroke-width="2"/>
+                                                <circle cx="118" cy="112" r="24" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="2" stroke-dasharray="4 3"/>
+                                                <circle cx="118" cy="112" r="6" fill="#ef4444" stroke="#111827" stroke-width="2"/>
+                                            </svg>
+                                        </div>
+                                        <div class="text-center font-num text-lg text-emerald-700">Raak! Binnen 2 km</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-4 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-rose-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Snelheidsronde</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Wie drukt het snelst?!</div>
+                                        </div>
+                                        <div class="flex flex-col items-center justify-center my-6">
+                                            <div class="w-32 h-32 rounded-full bg-rose-500 border-4 border-gray-900 shadow-[0_8px_0_#111827] flex items-center justify-center text-white font-show text-4xl">BUZZ!</div>
+                                        </div>
+                                        <div class="text-center font-num text-xl text-rose-600"><i class="fa-solid fa-bolt"></i> Snelste +100 ptn!</div>
+                                    </div>
+                                    <div class="phone-slide phone-slide-5 p-4 flex flex-col justify-between">
+                                        <div>
+                                            <span class="inline-block bg-purple-300 border-2 border-gray-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">Open vraag</span>
+                                            <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Noem een kleur van de regenboog</div>
+                                        </div>
+                                        <div class="space-y-3 my-6">
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-base">Turquoise!</div>
+                                            <div class="p-3 rounded-xl border-2 border-gray-900 bg-emerald-300 shadow-[3px_3px_0_#111827] text-center font-show text-lg">Verstuur antwoord</div>
+                                        </div>
+                                        <div class="text-center font-bold text-xs text-gray-500 uppercase">Host beoordeelt live</div>
+                                    </div>
+                                </div>
+                                <div class="pb-3 pt-1 flex justify-center">
+                                    <div class="w-28 h-1.5 bg-gray-900 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- DASHBOARD -->
+        <!-- VIEW: HOST DASHBOARD -->
         <section id="view-dashboard" class="hidden space-y-6">
-            <div id="dashboard-resume-banner" class="hidden show-card p-4 !bg-emerald-200 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <div class="text-xs font-bold uppercase">Actieve Livequiz gevonden</div>
-                    <div id="dashboard-resume-meta" class="font-num text-xl">Kamer 000000 • Vraag 1/1</div>
+            <div id="dashboard-resume-banner" class="hidden show-card p-4 sm:p-5 !bg-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5">
+                    <div class="text-xs font-bold uppercase text-emerald-950"><i class="fa-solid fa-tower-broadcast mr-1"></i> Actieve Livequiz gevonden</div>
+                    <div id="dashboard-resume-meta" class="font-num text-xl sm:text-2xl text-gray-900">Kamer 000000 • Vraag 1/1</div>
                 </div>
-                <div class="flex gap-2">
-                    <button onclick="app.resumeLiveSession()" class="btn-3d btn-green px-4 py-2">Hervat Livequiz</button>
-                    <button onclick="app.clearLiveSession()" class="btn-3d btn-red px-4 py-2 text-base">Lobby beëindigen</button>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="app.resumeLiveSession()" class="btn-3d btn-green px-5 py-2 text-base">Hervat Livequiz</button>
+                    <button onclick="app.clearLiveSession()" class="btn-3d btn-red px-5 py-2 text-base">Lobby beëindigen</button>
                 </div>
             </div>
 
-            <div class="show-card p-5 !bg-indigo-100">
-                <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="show-card p-5 sm:p-6 !bg-indigo-100">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <h2 class="font-show text-3xl text-indigo-900">Mijn Quizzen</h2>
                     <button onclick="app.createNewQuiz()" class="btn-3d btn-violet px-4 py-2 text-base">+ Nieuwe quiz</button>
                 </div>
                 <div id="quiz-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
-            <div class="show-card p-5 !bg-emerald-100 space-y-4">
+            <div id="active-quiz-settings" class="show-card p-5 sm:p-6 !bg-emerald-100 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="font-show text-3xl text-emerald-900">Actieve Quiz Instellingen</h2>
-                    <div class="flex gap-2">
-                        <button id="dashboard-resume-inline-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-amber px-4 py-2">Hervat Livequiz</button>
-                        <button onclick="app.startLiveLobby(app.activeQuizId)" class="btn-3d btn-green px-5 py-2">Start Lobby</button>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="dashboard-resume-inline-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-amber px-4 py-2.5 text-base">Hervat Livequiz</button>
+                        <button onclick="app.startLiveLobby(app.activeQuizId)" class="btn-3d btn-green px-5 py-2.5 text-base">Start Lobby</button>
                     </div>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-4">
-                    <input id="setting-title" type="text" onchange="app.updateQuizMeta()" class="px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold" placeholder="Quiz Titel">
-                    <select id="setting-mode" onchange="app.updateQuizMeta()" class="px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
-                        <option value="individual">Ieder voor zich</option>
-                        <option value="teams">Teams</option>
-                    </select>
-                    <input id="setting-desc" type="text" onchange="app.updateQuizMeta()" class="px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold" placeholder="Beschrijving">
-                    <input id="setting-timer" type="number" min="0" onchange="app.updateQuizMeta()" class="px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold font-num" placeholder="Standaard tijd (sec)">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Quiz Titel</label>
+                        <input id="setting-title" type="text" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Speelformat</label>
+                        <select id="setting-mode" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                            <option value="individual">Ieder voor zich</option>
+                            <option value="teams">Teams</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Beschrijving</label>
+                        <input id="setting-desc" type="text" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold" placeholder="Korte uitleg voor de spelers">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Vooraf ingestelde tijd (sec, standaard uit)</label>
+                        <input id="setting-timer" type="number" min="0" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold font-num">
+                    </div>
                 </div>
             </div>
 
-            <div class="show-card p-5 !bg-amber-100 space-y-4">
+            <div class="show-card p-5 sm:p-6 !bg-amber-100 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="font-show text-3xl text-amber-900">Rondes beheren</h2>
                     <div class="flex flex-wrap gap-2">
@@ -190,8 +370,8 @@
                 <div id="rounds-list" class="space-y-4"></div>
             </div>
 
-            <div class="show-card p-5 !bg-sky-100 space-y-4">
-                <div class="flex items-center justify-between gap-3">
+            <div class="show-card p-5 sm:p-6 !bg-sky-100 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="font-show text-3xl text-sky-900">Alle Vragen</h2>
                     <button onclick="app.openQuestionEditor(null)" class="btn-3d btn-primary px-4 py-2 text-base">+ Losse vraag</button>
                 </div>
@@ -199,7 +379,7 @@
             </div>
         </section>
 
-        <!-- QUESTION EDITOR -->
+        <!-- VIEW: QUESTION EDITOR -->
         <section id="view-question-editor" class="hidden max-w-3xl mx-auto">
             <div class="show-card p-6 space-y-4">
                 <div class="flex items-center justify-between">
@@ -207,93 +387,123 @@
                     <button onclick="app.showView('dashboard')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-gray-200 text-xs font-bold">← Terug</button>
                 </div>
                 <div class="grid sm:grid-cols-3 gap-3">
-                    <select id="ed-format" onchange="app.renderEditorFormatFields()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></select>
-                    <input id="ed-round" type="text" placeholder="Ronde" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
-                    <input id="ed-points" type="number" value="100" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Format</label>
+                        <select id="ed-format" onchange="app.renderEditorFormatFields()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Ronde</label>
+                        <input id="ed-round" type="text" placeholder="Bijv. Ronde 1" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Punten</label>
+                        <input id="ed-points" type="number" value="100" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num">
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 bg-amber-50 border-2 border-gray-900 rounded-xl p-3">
                     <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
                         <input id="ed-timer-enabled" type="checkbox" onchange="app.toggleEditorTimerInput()" class="w-4 h-4 accent-orange-500">
-                        <span>Timer aanzetten</span>
+                        <span>Timer aanzetten voor deze vraag</span>
                     </label>
-                    <input id="ed-timer-sec" type="number" min="5" value="30" class="w-24 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-bold text-sm font-num">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold uppercase text-gray-700">Ingestelde tijd (sec):</label>
+                        <input id="ed-timer-sec" type="number" min="5" value="30" class="w-24 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-bold text-sm font-num">
+                    </div>
                 </div>
-                <input id="ed-text" type="text" placeholder="Typ hier je vraag..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Vraagtekst</label>
+                    <input id="ed-text" type="text" placeholder="Typ hier je vraag..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                </div>
                 <div id="ed-format-fields" class="space-y-3"></div>
-                <div class="flex justify-end gap-2">
+                <div class="flex justify-end gap-2 pt-2">
                     <button onclick="app.showView('dashboard')" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-gray-200 font-bold text-sm">Annuleer</button>
                     <button onclick="app.saveQuestionFromEditor()" class="btn-3d btn-teal px-6 py-2 text-lg">Opslaan</button>
                 </div>
             </div>
         </section>
 
-        <!-- HOST LOBBY -->
-        <section id="view-host-lobby" class="hidden show-card p-6 text-center space-y-4 bg-gradient-to-br from-indigo-100 to-yellow-100">
-            <div class="text-xs font-bold uppercase text-indigo-900">Kamercode</div>
-            <div id="lobby-room-code" class="font-num text-6xl text-indigo-900 tracking-widest">000000</div>
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
-                <div id="lobby-qr-box" class="bg-white p-3 rounded-2xl border-[3px] border-gray-900"></div>
-                <div class="w-full max-w-sm space-y-2 text-left">
-                    <div class="flex gap-2">
-                        <input id="lobby-qr-url" type="text" oninput="app.renderLobbyQR()" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
-                        <button onclick="app.renderLobbyQR()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-indigo-600 text-white text-xs font-bold">Update QR</button>
+        <!-- VIEW: HOST LOBBY -->
+        <section id="view-host-lobby" class="hidden space-y-6">
+            <div class="show-card p-6 sm:p-8 text-center space-y-4 bg-gradient-to-br from-indigo-100 to-yellow-100">
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-900">Kamercode</div>
+                <div id="lobby-room-code" class="font-num text-6xl sm:text-7xl text-indigo-900 tracking-widest drop-shadow-[2px_2px_0_#fde047]">000000</div>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-6 pt-2">
+                    <div id="lobby-qr-box" class="bg-white p-3 rounded-2xl border-[3px] border-gray-900 shadow-[4px_4px_0_#111827]"></div>
+                    <div class="w-full max-w-sm space-y-2 text-left">
+                        <label class="block text-xs font-bold uppercase text-indigo-900">Deelnamelink / QR URL</label>
+                        <div class="flex gap-2">
+                            <input id="lobby-qr-url" type="text" oninput="app.renderLobbyQR()" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
+                            <button onclick="app.renderLobbyQR()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-indigo-600 text-white text-xs font-bold">Update QR</button>
+                        </div>
+                        <button onclick="app.startGame()" class="btn-3d btn-teal w-full py-3 mt-2 text-xl">Start Spel</button>
+                        <button onclick="app.clearLiveSession()" class="btn-3d btn-red w-full py-3 mt-2 text-xl">Lobby beëindigen</button>
                     </div>
-                    <button onclick="app.startGame()" class="btn-3d btn-teal w-full py-3 mt-2 text-xl">Start Spel</button>
-                    <button onclick="app.clearLiveSession()" class="btn-3d btn-red w-full py-3 mt-2 text-xl">Lobby beëindigen</button>
                 </div>
-            </div>
-            <div class="border-t-2 border-gray-900/20 pt-4 text-left">
-                <div class="font-show text-2xl text-indigo-900 mb-2">Spelers in de lobby (<span id="lobby-player-count" class="font-num">0</span>)</div>
-                <div id="lobby-players-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                <div class="border-t-2 border-gray-900/20 pt-4 text-left">
+                    <div class="font-show text-2xl text-indigo-900 mb-2">Spelers in de lobby (<span id="lobby-player-count" class="font-num">0</span>)</div>
+                    <div id="lobby-players-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                </div>
             </div>
         </section>
 
-        <!-- HOST GAME -->
-        <section id="view-host-game" class="hidden show-card p-5 sm:p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- VIEW: HOST GAME -->
+        <section id="view-host-game" class="hidden space-y-6">
+            <div class="show-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div id="hg-round" class="text-xs font-bold uppercase text-amber-800">Ronde</div>
+                        <div class="flex items-center gap-3">
+                            <div id="hg-progress" class="font-num text-2xl text-indigo-900">Vraag 1/1</div>
+                            <div id="hg-timer-badge" class="hidden px-3 py-1 rounded-full border-2 border-gray-900 bg-orange-300 font-num text-xl">30s</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="app.showView('dashboard')" class="px-3.5 py-2 rounded-xl border-2 border-gray-900 bg-violet-200 font-bold text-sm">Menu</button>
+                        <button onclick="app.prevQuestion()" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-gray-200 font-bold text-sm">← Vorige</button>
+                        <button onclick="app.toggleRevealAnswer()" id="hg-reveal-btn" class="btn-3d btn-amber px-5 py-2 text-base"><i class="fa-solid fa-eye mr-1"></i> Onthul antwoord</button>
+                        <button onclick="app.nextQuestion()" class="btn-3d btn-primary px-5 py-2 text-base">Volgende vraag →</button>
+                    </div>
+                </div>
+                <h2 id="hg-question-text" class="font-show text-3xl sm:text-5xl text-gray-900">Vraagtekst</h2>
+                <div id="hg-media-box" class="hidden"></div>
+                <div id="hg-question-body" class="space-y-4"></div>
+                <div id="hg-reveal-banner" class="hidden bg-emerald-200 border-4 border-gray-900 shadow-[4px_4px_0_#111827] rounded-2xl p-4 text-center">
+                    <div class="text-xs font-bold uppercase text-emerald-900">Juiste antwoord</div>
+                    <div id="hg-reveal-text" class="font-show text-3xl sm:text-4xl text-emerald-950 mt-1"></div>
+                </div>
+                <div class="border-t-2 border-gray-900/20 pt-4">
+                    <h3 class="font-show text-2xl text-orange-600 mb-3">Binnenkomende antwoorden &amp; Scorebeheer</h3>
+                    <div id="hg-answers-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: PLAYER JOIN -->
+        <section id="view-player-join" class="hidden max-w-md mx-auto">
+            <div class="show-card p-6 space-y-4 text-center">
+                <h2 class="font-show text-4xl text-teal-700">Doe mee met de Gameshow!</h2>
                 <div>
-                    <div id="hg-round" class="text-xs font-bold uppercase text-amber-800">Ronde</div>
-                    <div class="flex items-center gap-3">
-                        <div id="hg-progress" class="font-num text-2xl text-indigo-900">Vraag 1/1</div>
-                        <div id="hg-timer-badge" class="hidden px-3 py-1 rounded-full border-2 border-gray-900 bg-orange-300 font-num text-xl">30s</div>
-                    </div>
+                    <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Kamercode</label>
+                    <input id="join-code" type="text" maxlength="6" placeholder="123456" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-num text-3xl uppercase tracking-widest bg-yellow-50">
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="app.showView('dashboard')" class="px-3.5 py-2 rounded-xl border-2 border-gray-900 bg-violet-200 font-bold text-sm">Menu</button>
-                    <button onclick="app.prevQuestion()" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-gray-200 font-bold text-sm">← Vorige</button>
-                    <button onclick="app.toggleRevealAnswer()" class="btn-3d btn-amber px-5 py-2 text-base">Onthul antwoord</button>
-                    <button onclick="app.nextQuestion()" class="btn-3d btn-primary px-5 py-2 text-base">Volgende vraag →</button>
+                <div>
+                    <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Jouw naam / Teamnaam</label>
+                    <input id="join-name" type="text" placeholder="Bijv. Team Bliksem" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-bold">
                 </div>
-            </div>
-            <h2 id="hg-question-text" class="font-show text-3xl sm:text-5xl text-gray-900">Vraagtekst</h2>
-            <div id="hg-media-box" class="hidden"></div>
-            <div id="hg-question-body" class="space-y-4"></div>
-            <div id="hg-reveal-banner" class="hidden bg-emerald-200 border-4 border-gray-900 rounded-2xl p-4 text-center">
-                <div class="text-xs font-bold uppercase text-emerald-900">Juiste antwoord</div>
-                <div id="hg-reveal-text" class="font-show text-3xl text-emerald-950 mt-1"></div>
-            </div>
-            <div class="border-t-2 border-gray-900/20 pt-4">
-                <h3 class="font-show text-2xl text-orange-600 mb-3">Binnenkomende antwoorden &amp; Scorebeheer</h3>
-                <div id="hg-answers-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <button onclick="app.joinAsPlayer()" class="btn-3d btn-teal w-full py-4 text-2xl">Deelnemen</button>
             </div>
         </section>
 
-        <!-- PLAYER JOIN -->
-        <section id="view-player-join" class="hidden max-w-md mx-auto show-card p-6 space-y-4 text-center">
-            <h2 class="font-show text-4xl text-teal-700">Doe mee met de Gameshow!</h2>
-            <input id="join-code" type="text" maxlength="6" placeholder="123456" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-num text-3xl bg-yellow-50">
-            <input id="join-name" type="text" placeholder="Jouw naam / Teamnaam" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-bold">
-            <button onclick="app.joinAsPlayer()" class="btn-3d btn-teal w-full py-4 text-2xl">Deelnemen</button>
-        </section>
-
-        <!-- PLAYER GAME -->
-        <section id="view-player-game" class="hidden max-w-xl mx-auto show-card p-6 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <span id="pg-room-badge" class="bg-cyan-200 border-2 border-gray-900 font-num text-xs px-3 py-1 rounded-full">Kamer</span>
-                <span id="pg-timer-badge" class="hidden bg-orange-300 border-2 border-gray-900 font-num text-lg px-3 py-0.5 rounded-full">30s</span>
-                <span id="pg-player-badge" class="font-show text-orange-600 text-xl">Speler</span>
+        <!-- VIEW: PLAYER GAME -->
+        <section id="view-player-game" class="hidden max-w-xl mx-auto">
+            <div class="show-card p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="pg-room-badge" class="bg-cyan-200 border-2 border-gray-900 text-gray-900 font-num text-xs px-3 py-1 rounded-full">Kamer</span>
+                    <span id="pg-timer-badge" class="hidden bg-orange-300 border-2 border-gray-900 text-gray-900 font-num text-lg px-3 py-0.5 rounded-full">30s</span>
+                    <span id="pg-player-badge" class="font-show text-orange-600 text-xl">Speler</span>
+                </div>
+                <div id="pg-content" class="space-y-4"></div>
             </div>
-            <div id="pg-content" class="space-y-4"></div>
         </section>
     </main>
 
@@ -308,7 +518,15 @@
             order: 'Juiste volgorde',
             team_nominee: 'Team: Kandidaat nomineren'
         };
-        const PEER_CONFIG = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
+
+        const PEER_CONFIG = {
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            }
+        };
 
         window.app = {
             quizzes: [], activeQuizId: null, editingQuestionId: null, currentView: 'home',
@@ -329,7 +547,7 @@
                 try { const s = localStorage.getItem('gameshow_quizzes'); if (s) this.quizzes = JSON.parse(s); } catch (e) {}
                 if (!this.quizzes.length) {
                     this.quizzes = [{
-                        id: 'q_' + Date.now(), title: 'Voorbeeld Gameshow', description: '', mode: 'teams', defaultTimer: 30,
+                        id: 'q_' + Date.now(), title: 'Voorbeeld Gameshow', description: 'Een gezellige quiz om direct te starten!', mode: 'teams', defaultTimer: 30,
                         rounds: [{ id: 'r1', name: 'Ronde 1', format: 'mc', stealMode: 'closest', stealPoints: 50 }],
                         questions: [{ id: 'qu1', round: 'Ronde 1', format: 'mc', text: 'Wat is de hoofdstad van Nederland?', points: 100, timerEnabled: false, timerSec: 30, options: ['Amsterdam', 'Rotterdam', 'Utrecht', 'Den Haag'], correctIndex: 0 }]
                     }];
@@ -346,7 +564,7 @@
                 const saved = this.getSavedPlayerSession();
                 if (urlCode && urlPid && urlName) this.rejoinAsPlayer(urlCode, urlPid, urlName);
                 else if (saved && saved.code && saved.playerId && !this.roomCode) this.rejoinAsPlayer(saved.code, saved.playerId, saved.name);
-                else if (urlCode) { document.getElementById('join-code').value = urlCode; this.showView('player-join'); }
+                else if (urlCode) { const ci = document.getElementById('join-code'); if (ci) ci.value = urlCode; this.showView('player-join'); }
                 else this.showView('home');
 
                 window.addEventListener('visibilitychange', () => {
@@ -396,6 +614,7 @@
                     const s = JSON.parse(localStorage.getItem('gameshow_host_session') || 'null');
                     if (!s?.roomCode) return;
                     this.roomCode = String(s.roomCode);
+                    if (s.quizId && this.quizzes.some(q => q.id === s.quizId)) this.activeQuizId = s.quizId;
                     this.players = s.players || [];
                     this.currentQuestionIndex = Number(s.currentQuestionIndex) || 0;
                     this.liveStarted = Boolean(s.liveStarted);
@@ -425,11 +644,19 @@
 
             updateResumeUI() {
                 const has = Boolean(this.roomCode);
-                document.getElementById('header-resume-btn')?.classList.toggle('hidden', !has);
+                const headerBtn = document.getElementById('header-resume-btn');
+                if (headerBtn) {
+                    headerBtn.classList.toggle('hidden', !has);
+                    headerBtn.classList.toggle('flex', has);
+                }
                 document.getElementById('dashboard-resume-banner')?.classList.toggle('hidden', !has);
                 document.getElementById('dashboard-resume-inline-btn')?.classList.toggle('hidden', !has);
                 const meta = document.getElementById('dashboard-resume-meta');
-                if (has && meta) meta.textContent = `Kamer ${this.roomCode} • ${this.liveStarted ? `Vraag ${this.currentQuestionIndex + 1}` : 'Lobby'} • ${this.players.length} spelers`;
+                if (has && meta) {
+                    const total = (this.getActiveQuiz()?.questions || []).length;
+                    const statusText = this.liveStarted ? `Vraag ${Math.min(this.currentQuestionIndex + 1, Math.max(total, 1))}/${Math.max(total, 1)}` : 'In de lobby';
+                    meta.textContent = `Kamer ${this.roomCode} • ${statusText} • ${this.players.length} spelers`;
+                }
             },
 
             resumeLiveSession() {
@@ -530,7 +757,19 @@
                 const list = document.getElementById('leaderboard-list');
                 if (!list) return;
                 const sorted = [...this.players].sort((a, b) => (b.score || 0) - (a.score || 0));
-                list.innerHTML = sorted.map((p, i) => `<div class="flex items-center justify-between bg-yellow-100 border-2 border-gray-900 rounded-xl px-3 py-2"><span class="font-bold truncate"><span class="font-num mr-1">${i + 1}.</span>${this.escapeHtml(p.name)}</span><span class="font-num text-xl ${(p.score||0)<0?'text-rose-600':'text-emerald-700'}">${p.score || 0}</span></div>`).join('');
+                const medals = [
+                    '<i class="fa-solid fa-medal text-amber-500"></i>',
+                    '<i class="fa-solid fa-medal text-slate-400"></i>',
+                    '<i class="fa-solid fa-medal text-amber-700"></i>'
+                ];
+                list.innerHTML = sorted.map((p, i) => `
+                    <div class="flex items-center justify-between gap-2 bg-yellow-100 border-2 border-gray-900 rounded-xl px-3 py-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base font-num">${medals[i] || (i + 1) + '.'}</span>
+                            <span class="font-bold truncate">${this.escapeHtml(p.name)}</span>
+                        </div>
+                        <span class="font-num text-xl ${(p.score||0)<0?'text-rose-600':'text-emerald-700'}">${p.score || 0}</span>
+                    </div>`).join('');
             },
 
             createNewQuiz() {
@@ -597,11 +836,11 @@
             getFormatFieldsHtml(prefix, fmt, q = null, roundDefaults = null) {
                 const mediaBlock = `
                     <div class="bg-indigo-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
-                        <label class="block text-xs font-bold uppercase text-indigo-900">Video (optioneel)</label>
-                        <input id="${prefix}-vid" type="text" value="${this.escapeHtml(q?.mediaUrl || '')}" placeholder="Videolink (YouTube of .mp4)" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                        <label class="block text-xs font-bold uppercase text-indigo-900">Video bij vraag (optioneel)</label>
+                        <input id="${prefix}-vid" type="text" value="${this.escapeHtml(q?.mediaUrl || '')}" placeholder="Plak een YouTube-link of .mp4-URL..." class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
                         <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                             <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white cursor-pointer hover:bg-indigo-100">
-                                Upload video
+                                <i class="fa-solid fa-upload mr-1"></i> Upload video
                                 <input type="file" accept="video/*" onchange="app.handlePrefixUpload('${prefix}', this)" class="hidden">
                             </label>
                             <span id="${prefix}-vid-status" class="text-gray-700">${q?.mediaUpload ? 'Video opgeslagen' : ''}</span>
@@ -734,7 +973,10 @@
                 const quiz = this.getActiveQuiz(); if (!quiz) return;
                 document.getElementById('quiz-list').innerHTML = this.quizzes.map(q => `
                     <div class="p-4 rounded-2xl border-2 border-gray-900 ${q.id === this.activeQuizId ? 'bg-white shadow-[4px_4px_0_#111827]' : 'bg-white/80'} space-y-3">
-                        <div class="font-show text-2xl text-indigo-900 truncate">${this.escapeHtml(q.title)}</div>
+                        <div>
+                            <div class="font-show text-2xl text-indigo-900 truncate">${this.escapeHtml(q.title)}</div>
+                            <div class="text-xs font-bold text-gray-600"><span class="font-num">${(q.questions || []).length}</span> vragen • ${q.mode === 'teams' ? 'Teams' : 'Ieder voor zich'}</div>
+                        </div>
                         <div class="flex flex-wrap gap-2">
                             <button onclick="app.selectQuiz('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-indigo-200 text-xs font-bold">Selecteer</button>
                             <button onclick="app.startLiveLobby('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-emerald-400 text-xs font-bold">Start Lobby</button>
@@ -778,18 +1020,38 @@
                     setTimeout(() => this.initMapForPrefix('r-' + r.id), 80);
                 });
 
+                const qList = document.getElementById('questions-list');
                 const allQs = quiz.questions || [];
-                document.getElementById('questions-list').innerHTML = allQs.map((q, idx) => `
-                    <div class="flex flex-wrap items-center justify-between gap-3 bg-white border-2 border-gray-900 rounded-xl p-3">
-                        <div>
-                            <div class="text-xs font-bold text-sky-800 uppercase">${this.escapeHtml(q.round || 'Losse vraag')} • ${FORMAT_LABELS[q.format] || q.format} • <span class="font-num">${q.points ?? 100} ptn</span></div>
-                            <div class="font-bold"><span class="font-num">${idx + 1}.</span> ${this.escapeHtml(q.text)}</div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="app.openQuestionEditor('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-sky-200 text-xs font-bold">Bewerk</button>
-                            <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-rose-200 text-xs font-bold">Verwijder</button>
-                        </div>
-                    </div>`).join('');
+                if (!allQs.length) {
+                    qList.innerHTML = '<div class="text-sm font-bold text-gray-600">Nog geen vragen toegevoegd.</div>';
+                } else {
+                    const groups = {};
+                    allQs.forEach((q, idx) => {
+                        const key = (q.round || '').trim() || 'Losse vragen';
+                        if (!groups[key]) groups[key] = [];
+                        groups[key].push({ q, idx });
+                    });
+                    qList.innerHTML = Object.entries(groups).map(([roundName, items]) => `
+                        <details class="bg-white border-2 border-gray-900 rounded-2xl overflow-hidden shadow-[3px_3px_0_#111827]">
+                            <summary class="cursor-pointer select-none px-4 py-3 flex items-center justify-between bg-sky-200 hover:bg-sky-300 transition">
+                                <span class="font-show text-xl text-sky-950">${this.escapeHtml(roundName)}</span>
+                                <span class="text-xs font-bold text-gray-900 bg-white px-2.5 py-1 rounded-full border-2 border-gray-900 font-num">${items.length} ${items.length === 1 ? 'vraag' : 'vragen'}</span>
+                            </summary>
+                            <div class="p-3 space-y-2 border-t-2 border-gray-900">
+                                ${items.map(({ q, idx }) => `
+                                    <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50 border-2 border-gray-900 rounded-xl p-3">
+                                        <div>
+                                            <div class="text-xs font-bold text-sky-800 uppercase">${FORMAT_LABELS[q.format] || q.format} • <span class="font-num">${q.points ?? 100} ptn</span> • <span class="font-num">${q.timerEnabled ? (q.timerSec || 30) + 's aan' : (q.timerSec || 30) + 's uit'}</span></div>
+                                            <div class="font-bold text-gray-900"><span class="font-num">${idx + 1}.</span> ${this.escapeHtml(q.text)}</div>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button onclick="app.openQuestionEditor('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-sky-200 text-gray-900 text-xs font-bold">Bewerk</button>
+                                            <button onclick="app.deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-rose-200 text-rose-900 text-xs font-bold">Verwijder</button>
+                                        </div>
+                                    </div>`).join('')}
+                            </div>
+                        </details>`).join('');
+                }
             },
 
             deleteQuestion(id) { const q = this.getActiveQuiz(); if (!q) return; q.questions = q.questions.filter(x => x.id !== id); this.saveQuizzes(); this.renderDashboard(); },
@@ -801,6 +1063,7 @@
                 this.populateFormatSelects();
                 delete this._prefixUploads['ed'];
                 if (q?.mediaUpload) this._prefixUploads['ed'] = q.mediaUpload;
+                document.getElementById('editor-heading').textContent = q ? 'Vraag bewerken' : 'Nieuwe vraag';
                 document.getElementById('ed-format').value = q ? q.format : 'mc';
                 document.getElementById('ed-round').value = q ? (q.round || '') : '';
                 document.getElementById('ed-points').value = q ? (q.points ?? 100) : 100;
@@ -940,7 +1203,7 @@
             removePlayer(id) { this.players = this.players.filter(p => p.id !== id); this.saveHostSession(); this.broadcastToPlayers({ type: 'kicked', playerId: id }); this.renderLobbyPlayers(); },
             renderLobbyPlayers() {
                 document.getElementById('lobby-player-count').textContent = this.players.length;
-                document.getElementById('lobby-players-list').innerHTML = this.players.map(p => `<div class="flex items-center justify-between bg-white border-2 border-gray-900 rounded-xl px-4 py-2.5"><span class="font-bold">${this.escapeHtml(p.name)}</span><button onclick="app.removePlayer('${p.id}')" class="w-7 h-7 rounded-full border-2 border-gray-900 bg-rose-200 font-bold">×</button></div>`).join('');
+                document.getElementById('lobby-players-list').innerHTML = this.players.map(p => `<div class="flex items-center justify-between bg-white border-2 border-gray-900 rounded-xl px-4 py-2.5"><span class="font-bold text-indigo-900">${this.escapeHtml(p.name)}</span><button onclick="app.removePlayer('${p.id}')" class="w-7 h-7 rounded-full border-2 border-gray-900 bg-rose-200 text-rose-900 font-bold">×</button></div>`).join('') || '<div class="text-sm font-bold text-indigo-900/60">Wachten op spelers...</div>';
             },
             broadcastToPlayers(payload) {
                 if (this.channel) { try { this.channel.postMessage(payload); } catch (e) {} }
@@ -1071,15 +1334,17 @@
                 const body = document.getElementById('hg-question-body');
                 if (q.format === 'order') {
                     const items = this.answerRevealed ? (q.orderItems || []) : [...(q.orderItems || [])].sort((a, b) => a.localeCompare(b));
-                    body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${items.map((item, i) => `<div class="p-4 rounded-2xl border-[3px] border-gray-900 flex items-center gap-3 ${this.answerRevealed ? 'bg-emerald-300' : 'bg-yellow-200'}"><span class="w-9 h-9 rounded-xl bg-white border-2 border-gray-900 font-num flex items-center justify-center">${this.answerRevealed ? i + 1 : '?'}</span><span class="font-bold text-lg">${this.escapeHtml(item)}</span></div>`).join('')}</div>`;
+                    body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${items.map((item, i) => `<div class="p-4 rounded-2xl border-[3px] border-gray-900 shadow-[4px_4px_0_#111827] flex items-center gap-3 ${this.answerRevealed ? 'bg-emerald-300' : 'bg-yellow-200'}"><span class="w-9 h-9 rounded-xl bg-white border-2 border-gray-900 font-num flex items-center justify-center">${this.answerRevealed ? i + 1 : '?'}</span><span class="font-bold text-lg">${this.escapeHtml(item)}</span></div>`).join('')}</div>`;
                 } else if (q.format === 'mc' || q.format === 'speed_round') {
                     body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${(q.options||[]).map((o, i) => `<div class="p-4 rounded-2xl border-[3px] border-gray-900 font-show text-2xl ${this.answerRevealed && i === (q.correctIndex||0) ? 'bg-emerald-400' : 'bg-yellow-300'}">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</div>`).join('')}</div>`;
                 } else if (q.format === 'map_pin') {
                     body.innerHTML = `<div id="hg-reveal-map" class="w-full h-80 sm:h-96 rounded-2xl border-[3px] border-gray-900 bg-sky-100 overflow-hidden"></div>`;
                     setTimeout(() => this.initHostRevealMap(q), 80);
+                } else if (q.format === 'slider_steal') {
+                    body.innerHTML = `<div class="bg-rose-100 border-2 border-gray-900 text-rose-900 rounded-2xl p-4 font-bold">Steelronde (${q.stealMode === 'exact' ? 'exact goed' : 'dichtste bij'}): <span class="font-num">${q.stealPoints ?? 50}</span> ptn</div>`;
                 } else body.innerHTML = '';
 
-                document.getElementById('hg-answers-list').innerHTML = this.players.map(p => `<div class="border-2 border-gray-900 bg-white rounded-2xl p-3 space-y-2"><div class="flex justify-between"><span class="font-bold truncate">${this.escapeHtml(p.name)}</span><span class="font-num text-xl">${p.score||0}</span></div><div class="text-xs font-bold truncate">${this.answerRevealed ? this.escapeHtml(Array.isArray(p.answer)?p.answer.join(' → '):String(p.answer??'Geen antwoord')) : (p.answer!==null?'Antwoord binnen':'Wachten...')}</div><div class="flex gap-2"><button onclick="app.adjustScore('${p.id}',-10)" class="flex-1 py-1 rounded border-2 border-gray-900 bg-rose-200 font-num text-xs">-10</button><button onclick="app.adjustScore('${p.id}',10)" class="flex-1 py-1 rounded border-2 border-gray-900 bg-emerald-200 font-num text-xs">+10</button><button onclick="app.adjustScore('${p.id}',${q.points||100})" class="flex-1 py-1 rounded border-2 border-gray-900 bg-cyan-300 font-num text-xs">+${q.points||100}</button></div></div>`).join('');
+                document.getElementById('hg-answers-list').innerHTML = this.players.map(p => `<div class="border-2 border-gray-900 bg-white rounded-2xl p-3 space-y-2 shadow-[3px_3px_0_#111827]"><div class="flex justify-between"><span class="font-bold truncate">${this.escapeHtml(p.name)}</span><span class="font-num text-xl ${(p.score||0)<0?'text-rose-600':'text-emerald-700'}">${p.score||0}</span></div><div class="text-xs bg-gray-50 border-2 border-gray-900 rounded-lg px-2 py-1.5 font-bold truncate">${this.answerRevealed ? this.escapeHtml(Array.isArray(p.answer)?p.answer.join(' → '):String(p.answer??'Geen antwoord')) : (p.answer!==null?'Antwoord binnen':'Wachten...')}</div><div class="flex gap-2"><button onclick="app.adjustScore('${p.id}',-10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-rose-200 font-num text-xs">-10</button><button onclick="app.adjustScore('${p.id}',10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-emerald-200 font-num text-xs">+10</button><button onclick="app.adjustScore('${p.id}',${q.points||100})" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-cyan-300 font-num text-xs">+${q.points||100}</button></div></div>`).join('');
             },
 
             getSavedPlayerSession() { try { return JSON.parse(sessionStorage.getItem('gameshow_player_session') || localStorage.getItem('gameshow_player_session') || 'null'); } catch (e) { return null; } },
@@ -1127,7 +1392,20 @@
                 document.getElementById('pg-room-badge').textContent = 'Kamer ' + code;
                 document.getElementById('pg-player-badge').textContent = name;
                 this.showView('player-game');
-                if (!this.restorePlayerState(code)) document.getElementById('pg-content').innerHTML = '<div class="text-center py-8 font-show text-3xl text-orange-600">Verbinden met host...</div>';
+                if (!this.restorePlayerState(code)) {
+                    document.getElementById('pg-content').innerHTML = `
+                        <div class="text-center py-6 space-y-5">
+                            <div class="text-3xl font-show text-orange-600">Je zit in de wachtruimte!</div>
+                            <div><span id="pg-conn-status" class="inline-block px-3 py-1 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold">Verbinden met host...</span></div>
+                            <div class="relative mx-auto w-[224px] h-24 flex items-center justify-between px-2 pt-2">
+                                <div class="w-11 h-11 rounded-2xl bg-amber-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></div>
+                                <div class="w-11 h-11 rounded-2xl bg-cyan-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-sliders"></i></div>
+                                <div class="w-11 h-11 rounded-2xl bg-sky-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></div>
+                                <div class="w-11 h-11 rounded-2xl bg-rose-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></div>
+                                <div class="animate-scan-formats pointer-events-none absolute left-0 top-3 text-4xl text-orange-600"><i class="fa-solid fa-magnifying-glass"></i></div>
+                            </div>
+                        </div>`;
+                }
                 const joinMsg = { type: 'join', playerId: pid, name };
                 try { this.channel?.close(); this.channel = new BroadcastChannel('gameshow_' + code); this.channel.onmessage = e => this.handlePlayerMessage(e.data); this.channel.postMessage(joinMsg); } catch (e) {}
                 if (typeof Peer !== 'undefined') {
@@ -1170,7 +1448,12 @@
                     this.playStealSequence(msg.victimId, msg.victimName, msg.points);
                     return;
                 }
-                if (msg.type === 'joined_ack' && msg.playerId === this.playerId) { if (msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); } if (msg.started) this.sendPlayerSync(); }
+                if (msg.type === 'joined_ack' && msg.playerId === this.playerId) {
+                    const st = document.getElementById('pg-conn-status');
+                    if (st) { st.textContent = 'Verbonden met host!'; st.className = 'inline-block px-3 py-1 rounded-full border-2 border-gray-900 bg-emerald-300 text-gray-900 text-xs font-bold'; }
+                    if (msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
+                    if (msg.started) this.sendPlayerSync();
+                }
                 else if (msg.type === 'score_update' && msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
                 else if (msg.type === 'reveal_update' && msg.question) {
                     this._lastPlayerQuestion = msg.question; this._lastPlayerRevealed = Boolean(msg.revealed);
@@ -1198,7 +1481,7 @@
                 const m = { type: 'answer', playerId: this.playerId, value: val };
                 try { this.channel?.postMessage(m); } catch (e) {}
                 if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
-                document.getElementById('pg-content').innerHTML = '<div class="text-center py-8 font-show text-3xl text-emerald-700">Antwoord verzonden!</div>';
+                document.getElementById('pg-content').innerHTML = '<div class="text-center py-8 space-y-2"><div class="text-4xl text-emerald-600"><i class="fa-solid fa-circle-check"></i></div><div class="font-show text-3xl text-emerald-700">Antwoord verzonden!</div><div class="text-sm font-bold text-gray-600">Wachten op de volgende vraag...</div></div>';
             },
             submitMcOption(idx) { this.submitPlayerAnswer(this._mcOptionMap[idx]); },
             submitStealTarget(victimId) {
@@ -1256,7 +1539,7 @@
                     const canSteal = this._stealEligiblePlayerId === this.playerId && !stealUsed && !this._stealSelectedVictimId;
                     const targets = this.players.filter(p => p.id !== this.playerId && p.name !== this.playerName);
                     if (canSteal && targets.length) {
-                        stealHtml = `<div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3"><div class="font-show text-2xl text-rose-700">Jij mag stelen! Kies een tegenstander (-${this._stealPointsForQuestion} ptn):</div>${targets.map(t => `<button id="steal-btn-${t.id}" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex justify-between"><span>${this.escapeHtml(t.name)}</span><span class="font-num">${t.score||0} ptn</span></button>`).join('')}</div>`;
+                        stealHtml = `<div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[4px_4px_0_#111827]"><div class="font-show text-2xl text-rose-700">Jij mag stelen! Kies een tegenstander (-${this._stealPointsForQuestion} ptn):</div>${targets.map(t => `<button id="steal-btn-${t.id}" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex justify-between"><span>${this.escapeHtml(t.name)}</span><span class="font-num">${t.score||0} ptn</span></button>`).join('')}</div>`;
                     } else if (canSteal && !targets.length) {
                         stealHtml = `<div class="bg-amber-100 border-2 border-gray-900 rounded-xl p-3 font-bold text-center">Jij mag stelen! Spelerslijst laden... <button onclick="app.sendPlayerSync()" class="underline ml-1">Ververs</button></div>`;
                         setTimeout(() => this.sendPlayerSync(), 400);
@@ -1268,9 +1551,10 @@
                     : '';
 
                 box.innerHTML = `<div class="space-y-4">
+                    <div class="text-xs font-bold uppercase text-amber-800">${this.escapeHtml(q.round || 'Vraag')}</div>
                     <h3 class="font-show text-3xl">${this.escapeHtml(q.text)}</h3>
-                    <div class="bg-emerald-100 border-4 border-gray-900 rounded-2xl p-4"><div class="text-xs font-bold uppercase">Juiste antwoord</div><div class="font-show text-3xl">${this.escapeHtml(correctText)}</div></div>
-                    <div class="border-4 border-gray-900 rounded-2xl p-4 ${isCorrect === false ? 'bg-rose-500 text-white' : (isCorrect === true ? 'bg-emerald-200' : 'bg-white')}"><div class="text-xs font-bold uppercase">Jouw antwoord</div><div class="font-show text-2xl">${this.escapeHtml(myAnsStr)}</div></div>
+                    <div class="bg-emerald-100 border-4 border-gray-900 rounded-2xl p-4 shadow-[4px_4px_0_#111827]"><div class="text-xs font-bold uppercase text-emerald-900">Juiste antwoord</div><div class="font-show text-3xl text-emerald-950 mt-1">${this.escapeHtml(correctText)}</div></div>
+                    <div class="border-4 border-gray-900 rounded-2xl p-4 shadow-[4px_4px_0_#111827] ${isCorrect === false ? 'bg-rose-500 text-white' : (isCorrect === true ? 'bg-emerald-200' : 'bg-white')}"><div class="text-xs font-bold uppercase">Jouw antwoord</div><div class="font-show text-2xl mt-1">${this.escapeHtml(myAnsStr)}</div></div>
                     ${mapDistNote}
                     ${openNote}
                     ${mcButtonsHtml}
@@ -1279,7 +1563,7 @@
             },
             moveOrderItem(from, to) { if (to < 0 || to >= this._playerOrderList.length) return; const [x] = this._playerOrderList.splice(from, 1); this._playerOrderList.splice(to, 0, x); this.renderOrderListDom(); },
             renderOrderListDom() {
-                document.getElementById('pg-order-list').innerHTML = this._playerOrderList.map((item, i) => `<div draggable="true" ondragstart="app._dragOrderIdx=${i}" ondragover="event.preventDefault()" ondrop="app.moveOrderItem(app._dragOrderIdx,${i})" class="flex items-center justify-between bg-yellow-100 border-2 border-gray-900 rounded-xl px-3.5 py-3"><span class="font-bold"><span class="font-num mr-2">${i+1}.</span>${this.escapeHtml(item)}</span><div class="flex gap-1"><button type="button" onclick="app.moveOrderItem(${i},${i-1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-up"></i></button><button type="button" onclick="app.moveOrderItem(${i},${i+1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-down"></i></button></div></div>`).join('');
+                document.getElementById('pg-order-list').innerHTML = this._playerOrderList.map((item, i) => `<div draggable="true" ondragstart="app._dragOrderIdx=${i}" ondragover="event.preventDefault()" ondrop="app.moveOrderItem(app._dragOrderIdx,${i})" class="flex items-center justify-between bg-yellow-100 border-2 border-gray-900 rounded-xl px-3.5 py-3 shadow-[2px_2px_0_#111827]"><span class="font-bold"><span class="font-num mr-2">${i+1}.</span>${this.escapeHtml(item)}</span><div class="flex gap-1"><button type="button" onclick="app.moveOrderItem(${i},${i-1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-up"></i></button><button type="button" onclick="app.moveOrderItem(${i},${i+1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-down"></i></button></div></div>`).join('');
             },
             renderPlayerQuestion(q) {
                 clearInterval(this._playerTimerInterval); this._playerTimedOut = false;
@@ -1306,7 +1590,7 @@
                 } else {
                     inputHtml = `<input id="pg-open-input" type="text" placeholder="Typ je antwoord..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 font-bold"><button onclick="app.submitPlayerAnswer(document.getElementById('pg-open-input').value)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Verstuur antwoord</button>`;
                 }
-                box.innerHTML = `<div class="space-y-4"><h3 class="font-show text-3xl">${this.escapeHtml(q.text)}</h3>${mediaHtml}${inputHtml}</div>`;
+                box.innerHTML = `<div class="space-y-4"><div class="text-xs font-bold uppercase text-amber-800">${this.escapeHtml(q.round || 'Vraag')}</div><h3 class="font-show text-3xl">${this.escapeHtml(q.text)}</h3>${mediaHtml}${inputHtml}</div>`;
                 if (q.format === 'order') this.renderOrderListDom();
                 if (q.format === 'map_pin') setTimeout(() => this.initPlayerMap(), 80);
             },
