@@ -50,42 +50,46 @@
         .btn-violet  { background: #c084fc; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .btn-amber   { background: #fde047; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .btn-danger  { background: #fb7185; color: #fff;    box-shadow: 4px 4px 0 var(--ink); }
+        .btn-red     { background: #ef4444; color: #fff;    box-shadow: 4px 4px 0 var(--ink); }
         .btn-green   { background: #4ade80; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .leaflet-control-zoom { display: none !important; }
 
-        @keyframes slashStrike {
-            0%   { opacity: 0; transform: scale(0.4) rotate(-22deg) translateX(-40px); }
-            20%  { opacity: 1; transform: scale(1.15) rotate(-8deg) translateX(0); }
-            80%  { opacity: 1; transform: scale(1.02) rotate(-6deg) translateX(0); }
-            100% { opacity: 0; transform: scale(1.25) rotate(0deg) translateX(20px); }
+        @keyframes teamFlashRed {
+            0%, 100% { background: #ef4444; color: #ffffff; transform: scale(1); }
+            25%      { background: #991b1b; color: #fef08a; transform: scale(1.03); }
+            50%      { background: #ef4444; color: #ffffff; transform: scale(0.98); }
+            75%      { background: #dc2626; color: #fef08a; transform: scale(1.03); }
         }
-        @keyframes splashPop {
-            0%   { opacity: 0; transform: scale(0.2) rotate(-12deg); }
-            22%  { opacity: 1; transform: scale(1.18) rotate(3deg); }
-            75%  { opacity: 1; transform: scale(1) rotate(0deg); }
-            100% { opacity: 0; transform: scale(1.3) rotate(6deg); }
+        .steal-target-flash {
+            animation: teamFlashRed 0.4s linear 5;
+            border-color: #111827 !important;
         }
-        .steal-splash-anim { animation: splashPop 2.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
-        .steal-slash-anim  { animation: slashStrike 2.4s ease-out forwards; }
+        @keyframes yellowSplashIn {
+            0%   { opacity: 0; transform: scale(0.45) rotate(-6deg); }
+            20%  { opacity: 1; transform: scale(1.08) rotate(2deg); }
+            85%  { opacity: 1; transform: scale(1) rotate(0deg); }
+            100% { opacity: 0; transform: scale(1.06) rotate(0deg); }
+        }
+        .steal-yellow-card-anim {
+            animation: yellowSplashIn 2.4s cubic-bezier(0.2, 0.95, 0.3, 1) forwards;
+        }
     </style>
 </head>
 <body class="overflow-x-hidden">
     <div id="global-error-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-600 text-white px-5 py-3 rounded-2xl border-2 border-gray-900 shadow-[4px_4px_0_#111827] font-bold text-sm"></div>
 
-    <!-- Cartoon Steel-Splash Overlay -->
+    <!-- Geel Cartoon Steel-Scherm -->
     <div id="steal-splash-overlay" class="hidden fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-black/35 px-4">
-        <div class="relative flex items-center justify-center steal-splash-anim">
-            <svg viewBox="0 0 420 260" class="w-[340px] sm:w-[460px] drop-shadow-[0_10px_0_#111827]" xmlns="http://www.w3.org/2000/svg">
-                <path d="M210,28 L234,82 L292,58 L272,114 L348,104 L298,148 L374,182 L294,194 L322,242 L248,214 L212,254 L182,212 L106,240 L132,190 L52,180 L124,142 L74,98 L148,112 L134,54 L188,82 Z" fill="#dc2626" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
-                <circle cx="84" cy="64" r="14" fill="#ef4444" stroke="#111827" stroke-width="4"/>
-                <circle cx="348" cy="74" r="11" fill="#b91c1c" stroke="#111827" stroke-width="4"/>
-                <circle cx="378" cy="222" r="16" fill="#ef4444" stroke="#111827" stroke-width="4"/>
-                <circle cx="48" cy="218" r="10" fill="#991b1b" stroke="#111827" stroke-width="4"/>
-                <path d="M25,212 L398,44 L406,60 L33,228 Z" fill="#fff1f2" stroke="#111827" stroke-width="4" class="steal-slash-anim"/>
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-                <div class="text-xs font-bold uppercase tracking-widest text-yellow-200 drop-shadow-[2px_2px_0_#111827]">GESTOLEN!</div>
-                <div id="steal-splash-text" class="font-num text-4xl sm:text-6xl text-red-600 leading-none" style="-webkit-text-stroke: 2.5px #111827; text-shadow: 4px 4px 0 #111827;">SPELER -50</div>
+        <div id="steal-yellow-card" class="steal-yellow-card-anim relative w-full max-w-md rounded-[2rem] border-4 border-gray-900 shadow-[10px_10px_0_#111827] p-7 text-center overflow-hidden"
+             style="background-color: #fde047; background-image: radial-gradient(rgba(17,24,39,0.18) 1.5px, transparent 1.5px); background-size: 14px 14px;">
+            <div class="inline-block bg-rose-500 text-white border-2 border-gray-900 rounded-full px-4 py-0.5 text-xs font-bold uppercase tracking-widest mb-3">
+                Punten gestolen
+            </div>
+            <div id="steal-splash-team" class="font-show text-5xl sm:text-6xl text-gray-900 leading-none break-words" style="text-shadow: 3px 3px 0 #fffcf7;">
+                TEAM
+            </div>
+            <div id="steal-splash-points" class="font-num text-5xl sm:text-7xl text-rose-600 leading-tight mt-2" style="-webkit-text-stroke: 2px #111827; text-shadow: 4px 4px 0 #fffcf7;">
+                -50
             </div>
         </div>
     </div>
@@ -143,7 +147,7 @@
                 </div>
                 <div class="flex gap-2">
                     <button onclick="app.resumeLiveSession()" class="btn-3d btn-green px-4 py-2">Hervat Livequiz</button>
-                    <button onclick="app.clearLiveSession()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold text-rose-700">Lobby beëindigen</button>
+                    <button onclick="app.clearLiveSession()" class="btn-3d btn-red px-4 py-2 text-base">Lobby beëindigen</button>
                 </div>
             </div>
 
@@ -234,8 +238,8 @@
                         <input id="lobby-qr-url" type="text" oninput="app.renderLobbyQR()" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
                         <button onclick="app.renderLobbyQR()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-indigo-600 text-white text-xs font-bold">Update QR</button>
                     </div>
-                    <button onclick="app.startGame()" class="btn-3d btn-teal w-full py-3 text-xl">Start Spel</button>
-                    <button onclick="app.clearLiveSession()" class="w-full py-2 rounded-xl border-2 border-gray-900 bg-rose-100 text-rose-900 text-xs font-bold">Lobby beëindigen</button>
+                    <button onclick="app.startGame()" class="btn-3d btn-teal w-full py-3 mt-2 text-xl">Start Spel</button>
+                    <button onclick="app.clearLiveSession()" class="btn-3d btn-red w-full py-3 mt-2 text-xl">Lobby beëindigen</button>
                 </div>
             </div>
             <div class="border-t-2 border-gray-900/20 pt-4 text-left">
@@ -312,12 +316,13 @@
             channel: null, peer: null, peerConns: [], playerConn: null, playerId: null, playerName: null,
             _answerSeqCounter: 0,
             _lastRenderedQKey: null, _lastPlayerQuestion: null, _lastPlayerRevealed: false, _lastPlayerAnswer: null,
-            _mcOptionMap: [], _inlineUploads: {}, _pendingMediaUpload: null,
+            _mcOptionMap: [], _prefixUploads: {}, _prefixMaps: {},
             _scoredQuestions: new Set(), _stealUsedQuestions: new Set(),
             _stealEligiblePlayerId: null, _stealPointsForQuestion: 0, _stealSelectedVictimId: null,
             _playerOrderList: [], _dragOrderIdx: null, _playerTimedOut: false,
             _hostTimerInterval: null, _playerTimerInterval: null,
-            editorMap: null, editorMarker: null, editorCircle: null, hostRevealMap: null, playerMap: null, playerMarker: null,
+            _stealFlashTimer: null, _stealOverlayTimer: null,
+            hostRevealMap: null, playerMap: null, playerMarker: null,
             leaderboardOpen: false, answerRevealed: false,
 
             init() {
@@ -325,7 +330,7 @@
                 if (!this.quizzes.length) {
                     this.quizzes = [{
                         id: 'q_' + Date.now(), title: 'Voorbeeld Gameshow', description: '', mode: 'teams', defaultTimer: 30,
-                        rounds: [{ id: 'r1', name: 'Ronde 1', format: 'mc' }],
+                        rounds: [{ id: 'r1', name: 'Ronde 1', format: 'mc', stealMode: 'closest', stealPoints: 50 }],
                         questions: [{ id: 'qu1', round: 'Ronde 1', format: 'mc', text: 'Wat is de hoofdstad van Nederland?', points: 100, timerEnabled: false, timerSec: 30, options: ['Amsterdam', 'Rotterdam', 'Utrecht', 'Den Haag'], correctIndex: 0 }]
                     }];
                     this.saveQuizzes();
@@ -365,11 +370,7 @@
                 try { localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes)); } catch (e) {
                     this.quizzes = this.quizzes.map(q => ({
                         ...q,
-                        questions: (q.questions || []).map(qu => {
-                            const c = { ...qu };
-                            delete c.mediaUpload;
-                            return c;
-                        })
+                        questions: (q.questions || []).map(qu => { const c = { ...qu }; delete c.mediaUpload; return c; })
                     }));
                     try { localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes)); } catch (e2) {}
                     this.showNotice('Opslaglimiet bereikt: geüploade video\'s zijn verwijderd uit de opslag.', true);
@@ -454,18 +455,39 @@
 
             showStealOverlay(victimName, points) {
                 const overlay = document.getElementById('steal-splash-overlay');
-                const txt = document.getElementById('steal-splash-text');
-                if (!overlay || !txt) return;
-                txt.textContent = `${victimName} -${Math.abs(Number(points) || 50)}`;
+                const card = document.getElementById('steal-yellow-card');
+                const teamEl = document.getElementById('steal-splash-team');
+                const ptsEl = document.getElementById('steal-splash-points');
+                if (!overlay || !card || !teamEl || !ptsEl) return;
+                teamEl.textContent = String(victimName || 'TEAM').toUpperCase();
+                ptsEl.textContent = `-${Math.abs(Number(points) || 50)}`;
                 overlay.classList.remove('hidden');
+                card.classList.remove('steal-yellow-card-anim');
+                void card.offsetWidth;
+                card.classList.add('steal-yellow-card-anim');
                 clearTimeout(this._stealOverlayTimer);
                 this._stealOverlayTimer = setTimeout(() => overlay.classList.add('hidden'), 2450);
             },
 
-            triggerStealSplash(victimName, points) {
+            triggerStealSplash(victimName, points, victimId = null) {
                 const pts = Math.abs(Number(points) || 50);
-                this.broadcastToPlayers({ type: 'steal_event', victimName, points: pts, players: this.players });
-                this.showStealOverlay(victimName, pts);
+                this.broadcastToPlayers({ type: 'steal_event', victimId, victimName, points: pts, players: this.players });
+                this.playStealSequence(victimId, victimName, pts);
+            },
+
+            playStealSequence(victimId, victimName, pts) {
+                clearTimeout(this._stealFlashTimer);
+                clearTimeout(this._stealOverlayTimer);
+                const btn = victimId ? document.getElementById(`steal-btn-${victimId}`) : null;
+                if (btn) {
+                    btn.classList.remove('hidden');
+                    btn.disabled = true;
+                    btn.classList.add('steal-target-flash');
+                }
+                this._stealFlashTimer = setTimeout(() => {
+                    if (btn) btn.classList.remove('steal-target-flash');
+                    this.showStealOverlay(victimName, pts);
+                }, 2000);
             },
 
             getActiveQuiz() { return this.quizzes.find(q => q.id === this.activeQuizId) || this.quizzes[0] || null; },
@@ -548,9 +570,8 @@
                 if (!round) return;
                 quiz.rounds = quiz.rounds.filter(x => x.id !== roundId);
                 quiz.questions = (quiz.questions || []).filter(q => q.round !== round.name);
-                delete this._inlineUploads[roundId];
-                this.saveQuizzes();
-                this.renderDashboard();
+                delete this._prefixUploads['r-' + roundId];
+                this.saveQuizzes(); this.renderDashboard();
                 this.showNotice(`Ronde "${round.name}" verwijderd.`);
             },
 
@@ -559,67 +580,150 @@
                 const r = (quiz?.rounds || []).find(x => x.id === roundId);
                 if (!r) return;
                 r.format = newFormat;
-                this.saveQuizzes();
-                this.renderDashboard();
+                this.saveQuizzes(); this.renderDashboard();
             },
 
-            handleInlineUpload(roundId, input) {
-                const file = input?.files?.[0];
-                if (!file) return;
+            handlePrefixUpload(prefix, input) {
+                const file = input?.files?.[0]; if (!file) return;
                 const reader = new FileReader();
                 reader.onload = () => {
-                    this._inlineUploads[roundId] = reader.result;
-                    const st = document.getElementById(`in-vid-status-${roundId}`);
+                    this._prefixUploads[prefix] = reader.result;
+                    const st = document.getElementById(`${prefix}-vid-status`);
                     if (st) st.textContent = file.name;
                 };
                 reader.readAsDataURL(file);
+            },
+
+            getFormatFieldsHtml(prefix, fmt, q = null, roundDefaults = null) {
+                const mediaBlock = `
+                    <div class="bg-indigo-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
+                        <label class="block text-xs font-bold uppercase text-indigo-900">Video (optioneel)</label>
+                        <input id="${prefix}-vid" type="text" value="${this.escapeHtml(q?.mediaUrl || '')}" placeholder="Videolink (YouTube of .mp4)" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                            <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white cursor-pointer hover:bg-indigo-100">
+                                Upload video
+                                <input type="file" accept="video/*" onchange="app.handlePrefixUpload('${prefix}', this)" class="hidden">
+                            </label>
+                            <span id="${prefix}-vid-status" class="text-gray-700">${q?.mediaUpload ? 'Video opgeslagen' : ''}</span>
+                        </div>
+                    </div>`;
+
+                if (fmt === 'mc' || fmt === 'speed_round') {
+                    const opts = q?.options || ['', '', '', ''];
+                    const sp = (q?.speedPoints || [100, 75, 50, 25]).join(',');
+                    return `
+                        <div class="grid sm:grid-cols-2 gap-2">
+                            ${[0, 1, 2, 3].map(i => `<input id="${prefix}-opt-${i}" type="text" value="${this.escapeHtml(opts[i] || '')}" placeholder="Optie ${['A', 'B', 'C', 'D'][i]}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}
+                        </div>
+                        <select id="${prefix}-cor" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
+                            ${[0, 1, 2, 3].map(i => `<option value="${i}" ${(q?.correctIndex || 0) == i ? 'selected' : ''}>Juist: Optie ${['A', 'B', 'C', 'D'][i]}</option>`).join('')}
+                        </select>
+                        ${fmt === 'mc' ? mediaBlock : `
+                            <div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-3 flex flex-wrap gap-3 items-center text-xs font-bold">
+                                <label>Puntenreeks: <input id="${prefix}-sp" type="text" value="${sp}" class="ml-1 px-2 py-1 rounded border-2 border-gray-900 bg-white font-num"></label>
+                                <label>Restpunten: <input id="${prefix}-spfb" type="number" value="${q?.speedFallback ?? 10}" class="ml-1 w-20 px-2 py-1 rounded border-2 border-gray-900 bg-white font-num"></label>
+                            </div>`}`;
+                }
+
+                if (fmt === 'slider' || fmt === 'slider_steal') {
+                    const stealPts = q?.stealPoints ?? roundDefaults?.stealPoints ?? 50;
+                    const stealMode = q?.stealMode ?? roundDefaults?.stealMode ?? 'closest';
+                    return `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold">
+                            <div><label class="block mb-1">Juiste getal</label><input id="${prefix}-sl-ans" type="number" value="${q?.sliderAnswer ?? 50}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                            <div><label class="block mb-1">Minimum</label><input id="${prefix}-sl-min" type="number" value="${q?.sliderMin ?? 0}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                            <div><label class="block mb-1">Maximum</label><input id="${prefix}-sl-max" type="number" value="${q?.sliderMax ?? 100}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                            <div><label class="block mb-1">Stapgrootte</label><input id="${prefix}-sl-step" type="number" value="${q?.sliderStep ?? 1}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                        </div>
+                        ${fmt === 'slider_steal' ? `
+                            <div class="bg-rose-50 border-2 border-gray-900 rounded-xl p-3 grid sm:grid-cols-2 gap-3 text-xs font-bold text-rose-900">
+                                <div><label class="block mb-1">Steelpunten</label><input id="${prefix}-sl-steal" type="number" value="${stealPts}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                                <div><label class="block mb-1">Steelmodus</label><select id="${prefix}-sl-mode" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="closest" ${stealMode === 'closest' ? 'selected' : ''}>Dichtste bij mag stelen</option><option value="exact" ${stealMode === 'exact' ? 'selected' : ''}>Alleen exact goed</option></select></div>
+                            </div>` : ''}`;
+                }
+
+                if (fmt === 'order') {
+                    const items = q?.orderItems || ['', '', '', ''];
+                    return `
+                        <div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
+                            <div class="text-xs font-bold text-amber-900">Items in de juiste volgorde (1 = eerst, 4 = laatst):</div>
+                            <div class="grid sm:grid-cols-2 gap-2">
+                                ${[0, 1, 2, 3].map(i => `<input id="${prefix}-ord-${i}" type="text" value="${this.escapeHtml(items[i] || '')}" placeholder="Item ${i + 1}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}
+                            </div>
+                        </div>`;
+                }
+
+                if (fmt === 'map_pin') {
+                    const lat = q?.lat ?? 52.1326, lng = q?.lng ?? 5.2913, rad = q?.radiusKm ?? 25, mode = q?.mapMode || 'radius';
+                    return `
+                        <div class="bg-sky-50 border-2 border-gray-900 rounded-xl p-3 space-y-3">
+                            <div class="flex gap-2">
+                                <input id="${prefix}-map-search" type="text" placeholder="Zoek een plaats..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchMapLocation('${prefix}');}" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">
+                                <button type="button" onclick="app.searchMapLocation('${prefix}')" class="btn-3d btn-teal px-4 py-1.5 text-sm">Zoek</button>
+                            </div>
+                            <div id="${prefix}-map-search-status" class="text-xs font-bold text-sky-900 hidden"></div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold">
+                                <div><label class="block mb-1">Latitude</label><input id="${prefix}-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                                <div><label class="block mb-1">Longitude</label><input id="${prefix}-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                                <div><label class="block mb-1">Straal (km)</label><input id="${prefix}-rad" type="number" value="${rad}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                                <div><label class="block mb-1">Beoordeling</label><select id="${prefix}-mapmode" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="radius" ${mode === 'radius' ? 'selected' : ''}>Binnen straal</option><option value="closest" ${mode === 'closest' ? 'selected' : ''}>Dichtste bij wint</option></select></div>
+                            </div>
+                            <div id="${prefix}-map" class="w-full h-64 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>
+                        </div>`;
+                }
+
+                return `
+                    <input id="${prefix}-open-ans" type="text" value="${this.escapeHtml(q?.correctAnswer || '')}" placeholder="Juiste antwoord (optioneel)" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">
+                    ${mediaBlock}`;
             },
 
             addInlineQuestion(roundId) {
                 const quiz = this.getActiveQuiz();
                 const round = (quiz?.rounds || []).find(r => r.id === roundId);
                 if (!quiz || !round) return;
-                const text = (document.getElementById(`in-q-${roundId}`)?.value || '').trim();
+                const prefix = 'r-' + roundId;
+                const text = (document.getElementById(`${prefix}-q`)?.value || '').trim();
                 if (!text) { this.showNotice('Vul eerst een vraagtekst in.', true); return; }
                 const fmt = round.format;
                 const q = {
                     id: 'qu_' + Date.now(), round: round.name, format: fmt, text,
-                    points: Number(document.getElementById(`in-pts-${roundId}`)?.value) || 100,
-                    timerEnabled: Boolean(document.getElementById(`in-timeren-${roundId}`)?.checked),
-                    timerSec: Math.max(5, Number(document.getElementById(`in-timer-${roundId}`)?.value) || quiz.defaultTimer || 30)
+                    points: Number(document.getElementById(`${prefix}-pts`)?.value) || 100,
+                    timerEnabled: Boolean(document.getElementById(`${prefix}-timeren`)?.checked),
+                    timerSec: Math.max(5, Number(document.getElementById(`${prefix}-timer`)?.value) || quiz.defaultTimer || 30)
                 };
                 if (fmt === 'mc' || fmt === 'speed_round') {
-                    q.options = [0,1,2,3].map(i => (document.getElementById(`in-opt-${roundId}-${i}`)?.value || '').trim());
-                    q.correctIndex = Number(document.getElementById(`in-cor-${roundId}`)?.value) || 0;
-                    q.mediaUrl = (document.getElementById(`in-vid-${roundId}`)?.value || '').trim();
-                    if (this._inlineUploads[roundId]) q.mediaUpload = this._inlineUploads[roundId];
-                    if (fmt === 'speed_round') {
-                        q.speedPoints = (document.getElementById(`in-sp-${roundId}`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
-                        q.speedFallback = Number(document.getElementById(`in-spfb-${roundId}`)?.value) || 10;
+                    q.options = [0,1,2,3].map(i => (document.getElementById(`${prefix}-opt-${i}`)?.value || '').trim());
+                    q.correctIndex = Number(document.getElementById(`${prefix}-cor`)?.value) || 0;
+                    if (fmt === 'mc') {
+                        q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                        if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
+                    } else {
+                        q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
+                        q.speedFallback = Number(document.getElementById(`${prefix}-spfb`)?.value) || 10;
                     }
                 } else if (fmt === 'slider' || fmt === 'slider_steal') {
-                    q.sliderAnswer = Number(document.getElementById(`in-sl-ans-${roundId}`)?.value) || 50;
-                    q.sliderMin = Number(document.getElementById(`in-sl-min-${roundId}`)?.value) || 0;
-                    q.sliderMax = Number(document.getElementById(`in-sl-max-${roundId}`)?.value) || 100;
-                    q.sliderStep = Number(document.getElementById(`in-sl-step-${roundId}`)?.value) || 1;
+                    q.sliderAnswer = Number(document.getElementById(`${prefix}-sl-ans`)?.value) || 50;
+                    q.sliderMin = Number(document.getElementById(`${prefix}-sl-min`)?.value) || 0;
+                    q.sliderMax = Number(document.getElementById(`${prefix}-sl-max`)?.value) || 100;
+                    q.sliderStep = Number(document.getElementById(`${prefix}-sl-step`)?.value) || 1;
                     if (fmt === 'slider_steal') {
-                        q.stealPoints = Number(document.getElementById(`in-sl-steal-${roundId}`)?.value) || 50;
-                        q.stealMode = document.getElementById(`in-sl-mode-${roundId}`)?.value || 'closest';
+                        q.stealPoints = Number(document.getElementById(`${prefix}-sl-steal`)?.value) || 50;
+                        q.stealMode = document.getElementById(`${prefix}-sl-mode`)?.value || 'closest';
                     }
                 } else if (fmt === 'open') {
-                    q.correctAnswer = (document.getElementById(`in-open-ans-${roundId}`)?.value || '').trim();
-                    q.mediaUrl = (document.getElementById(`in-vid-${roundId}`)?.value || '').trim();
-                    if (this._inlineUploads[roundId]) q.mediaUpload = this._inlineUploads[roundId];
+                    q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim();
+                    q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                    if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                 } else if (fmt === 'order') {
-                    q.orderItems = [0,1,2,3].map(i => (document.getElementById(`in-ord-${roundId}-${i}`)?.value || '').trim()).filter(Boolean);
+                    q.orderItems = [0,1,2,3].map(i => (document.getElementById(`${prefix}-ord-${i}`)?.value || '').trim()).filter(Boolean);
                     if (q.orderItems.length < 2) { this.showNotice('Vul minimaal 2 items in voor de volgorde.', true); return; }
                 } else if (fmt === 'map_pin') {
-                    q.lat = Number(document.getElementById(`in-lat-${roundId}`)?.value) || 52.1326;
-                    q.lng = Number(document.getElementById(`in-lng-${roundId}`)?.value) || 5.2913;
-                    q.radiusKm = Number(document.getElementById(`in-rad-${roundId}`)?.value) || 25;
-                    q.mapMode = document.getElementById(`in-mapmode-${roundId}`)?.value || 'radius';
+                    q.lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326;
+                    q.lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
+                    q.radiusKm = Number(document.getElementById(`${prefix}-rad`)?.value) || 25;
+                    q.mapMode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
                 }
-                delete this._inlineUploads[roundId];
+                delete this._prefixUploads[prefix];
                 quiz.questions.push(q);
                 this.saveQuizzes(); this.renderDashboard();
                 this.showNotice(`Vraag toegevoegd aan "${round.name}".`);
@@ -645,62 +749,11 @@
                 this.populateFormatSelects();
 
                 const formats = this.getAvailableFormats();
-                document.getElementById('rounds-list').innerHTML = (quiz.rounds || []).map(r => {
+                const rounds = quiz.rounds || [];
+                document.getElementById('rounds-list').innerHTML = rounds.map(r => {
                     const fmt = r.format;
+                    const prefix = 'r-' + r.id;
                     const selectHtml = `<select onchange="app.changeRoundFormat('${r.id}', this.value)" class="px-3 py-1 rounded-lg border-2 border-gray-900 bg-yellow-200 text-xs font-bold">${formats.map(([k, v]) => `<option value="${k}" ${k === fmt ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
-                    let extra = '';
-                    if (fmt === 'mc' || fmt === 'speed_round') {
-                        extra = `
-                            <div class="grid sm:grid-cols-2 gap-2">
-                                ${[0,1,2,3].map(i => `<input id="in-opt-${r.id}-${i}" type="text" placeholder="Optie ${['A','B','C','D'][i]}" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}
-                            </div>
-                            <select id="in-cor-${r.id}" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
-                                <option value="0">Juist: Optie A</option><option value="1">Juist: Optie B</option><option value="2">Juist: Optie C</option><option value="3">Juist: Optie D</option>
-                            </select>
-                            ${fmt === 'mc' ? `
-                                <div class="flex flex-wrap gap-2 items-center">
-                                    <input id="in-vid-${r.id}" type="text" placeholder="Videolink (YouTube of .mp4)" class="flex-1 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
-                                    <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-indigo-50 text-xs font-bold cursor-pointer">Upload video <input type="file" accept="video/*" onchange="app.handleInlineUpload('${r.id}', this)" class="hidden"></label>
-                                    <span id="in-vid-status-${r.id}" class="text-xs text-gray-600"></span>
-                                </div>` : `
-                                <div class="flex flex-wrap gap-2 text-xs items-center">
-                                    <label class="font-bold">Puntenreeks:</label>
-                                    <input id="in-sp-${r.id}" type="text" value="100,75,50,25" class="px-2 py-1 rounded border-2 border-gray-900 font-num">
-                                    <label class="font-bold">Rest:</label>
-                                    <input id="in-spfb-${r.id}" type="number" value="10" class="w-20 px-2 py-1 rounded border-2 border-gray-900 font-num">
-                                </div>`}`;
-                    } else if (fmt === 'slider' || fmt === 'slider_steal') {
-                        extra = `
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                <div><label class="font-bold block">Juist</label><input id="in-sl-ans-${r.id}" type="number" value="50" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                <div><label class="font-bold block">Min</label><input id="in-sl-min-${r.id}" type="number" value="0" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                <div><label class="font-bold block">Max</label><input id="in-sl-max-${r.id}" type="number" value="100" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                <div><label class="font-bold block">Stap</label><input id="in-sl-step-${r.id}" type="number" value="1" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                            </div>
-                            ${fmt === 'slider_steal' ? `
-                                <div class="flex flex-wrap gap-3 text-xs items-end">
-                                    <div><label class="font-bold block text-rose-700">Steelpunten</label><input id="in-sl-steal-${r.id}" type="number" value="50" class="w-28 px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                    <div><label class="font-bold block text-rose-700">Steelmodus</label><select id="in-sl-mode-${r.id}" class="px-2 py-1 rounded border-2 border-gray-900"><option value="closest">Dichtste bij mag stelen</option><option value="exact">Alleen exact goed</option></select></div>
-                                </div>` : ''}`;
-                    } else if (fmt === 'map_pin') {
-                        extra = `
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                <div><label class="font-bold block">Lat</label><input id="in-lat-${r.id}" type="number" step="0.0001" value="52.1326" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                <div><label class="font-bold block">Lng</label><input id="in-lng-${r.id}" type="number" step="0.0001" value="5.2913" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                <div><label class="font-bold block">Straal (km)</label><input id="in-rad-${r.id}" type="number" value="25" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
-                                <div><label class="font-bold block">Modus</label><select id="in-mapmode-${r.id}" class="w-full px-2 py-1 rounded border-2 border-gray-900"><option value="radius">Binnen straal</option><option value="closest">Dichtste bij wint</option></select></div>
-                            </div>`;
-                    } else if (fmt === 'open') {
-                        extra = `
-                            <input id="in-open-ans-${r.id}" type="text" placeholder="Juiste antwoord (optioneel)" class="w-full px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
-                            <div class="flex flex-wrap gap-2 items-center">
-                                <input id="in-vid-${r.id}" type="text" placeholder="Videolink (YouTube of .mp4)" class="flex-1 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
-                                <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-indigo-50 text-xs font-bold cursor-pointer">Upload video <input type="file" accept="video/*" onchange="app.handleInlineUpload('${r.id}', this)" class="hidden"></label>
-                                <span id="in-vid-status-${r.id}" class="text-xs text-gray-600"></span>
-                            </div>`;
-                    } else if (fmt === 'order') {
-                        extra = `<div class="grid sm:grid-cols-2 gap-2">${[0,1,2,3].map(i => `<input id="in-ord-${r.id}-${i}" type="text" placeholder="Item ${i+1} (${i===0?'eerst':i===3?'laatst':'daarna'})" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}</div>`;
-                    }
                     return `
                         <div class="bg-white border-2 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[3px_3px_0_#111827]">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -711,15 +764,19 @@
                                 </div>
                             </div>
                             <div class="grid sm:grid-cols-6 gap-2 items-center">
-                                <input id="in-q-${r.id}" type="text" placeholder="Nieuwe vraag in deze ronde..." class="sm:col-span-3 px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
-                                <input id="in-pts-${r.id}" type="number" value="100" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
-                                <input id="in-timer-${r.id}" type="number" min="5" value="${quiz.defaultTimer || 30}" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
-                                <label class="flex items-center gap-1 text-xs font-bold"><input id="in-timeren-${r.id}" type="checkbox" class="w-4 h-4 accent-orange-500"> Timer</label>
+                                <input id="${prefix}-q" type="text" placeholder="Nieuwe vraag in deze ronde..." class="sm:col-span-3 px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
+                                <input id="${prefix}-pts" type="number" value="100" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
+                                <input id="${prefix}-timer" type="number" min="5" value="${quiz.defaultTimer || 30}" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
+                                <label class="flex items-center gap-1 text-xs font-bold"><input id="${prefix}-timeren" type="checkbox" class="w-4 h-4 accent-orange-500"> Timer</label>
                             </div>
-                            ${extra}
+                            ${this.getFormatFieldsHtml(prefix, fmt, null, r)}
                             <button onclick="app.addInlineQuestion('${r.id}')" class="btn-3d btn-amber px-4 py-1.5 text-sm">+ Vraag toevoegen aan ronde</button>
                         </div>`;
                 }).join('');
+
+                rounds.filter(r => r.format === 'map_pin').forEach(r => {
+                    setTimeout(() => this.initMapForPrefix('r-' + r.id), 80);
+                });
 
                 const allQs = quiz.questions || [];
                 document.getElementById('questions-list').innerHTML = allQs.map((q, idx) => `
@@ -742,8 +799,8 @@
                 const quiz = this.getActiveQuiz();
                 const q = qId ? (quiz.questions || []).find(x => x.id === qId) : null;
                 this.populateFormatSelects();
-                this._pendingMediaUpload = q?.mediaUpload || null;
-                document.getElementById('editor-heading').textContent = q ? 'Vraag bewerken' : 'Nieuwe vraag';
+                delete this._prefixUploads['ed'];
+                if (q?.mediaUpload) this._prefixUploads['ed'] = q.mediaUpload;
                 document.getElementById('ed-format').value = q ? q.format : 'mc';
                 document.getElementById('ed-round').value = q ? (q.round || '') : '';
                 document.getElementById('ed-points').value = q ? (q.points ?? 100) : 100;
@@ -754,45 +811,14 @@
                 this.showView('question-editor');
                 this.renderEditorFormatFields(q);
             },
-            handleMediaFileSelect(input) {
-                const file = input?.files?.[0]; if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => { this._pendingMediaUpload = reader.result; document.getElementById('ed-media-upload-status').textContent = file.name; };
-                reader.readAsDataURL(file);
-            },
             renderEditorFormatFields(q = null) {
                 const fmt = document.getElementById('ed-format').value;
-                const box = document.getElementById('ed-format-fields');
-                const mediaBlock = `
-                    <input id="ed-media-url" type="text" value="${this.escapeHtml(q?.mediaUrl||'')}" placeholder="Videolink (YouTube of .mp4)" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
-                    <label class="inline-block px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-indigo-50 text-xs font-bold cursor-pointer">Upload video <input type="file" accept="video/*" onchange="app.handleMediaFileSelect(this)" class="hidden"></label> <span id="ed-media-upload-status" class="text-xs">${q?.mediaUpload?'Opgeslagen':''}</span>`;
-                if (fmt === 'mc' || fmt === 'speed_round') {
-                    const sp = (q?.speedPoints || [100, 75, 50, 25]).join(',');
-                    box.innerHTML = `<div class="grid sm:grid-cols-2 gap-2">${[0,1,2,3].map(i => `<input id="ed-opt-${i}" type="text" value="${this.escapeHtml((q?.options||[])[i]||'')}" placeholder="Optie ${['A','B','C','D'][i]}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">`).join('')}</div>
-                        <select id="ed-correct-index" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">${[0,1,2,3].map(i => `<option value="${i}" ${(q?.correctIndex||0)==i?'selected':''}>Juist: Optie ${['A','B','C','D'][i]}</option>`).join('')}</select>
-                        ${fmt === 'mc' ? mediaBlock : `<div class="flex flex-wrap gap-2 items-center text-xs"><label class="font-bold">Puntenreeks:</label><input id="ed-speed-points" type="text" value="${sp}" class="px-2 py-1.5 rounded border-2 border-gray-900 font-num"><label class="font-bold">Rest:</label><input id="ed-speed-fallback" type="number" value="${q?.speedFallback ?? 10}" class="w-24 px-2 py-1.5 rounded border-2 border-gray-900 font-num"></div>`}`;
-                } else if (fmt === 'slider' || fmt === 'slider_steal') {
-                    box.innerHTML = `<div class="grid grid-cols-4 gap-2"><input id="ed-sl-ans" type="number" value="${q?.sliderAnswer??50}" class="px-2 py-2 rounded border-2 border-gray-900 font-num"><input id="ed-sl-min" type="number" value="${q?.sliderMin??0}" class="px-2 py-2 rounded border-2 border-gray-900 font-num"><input id="ed-sl-max" type="number" value="${q?.sliderMax??100}" class="px-2 py-2 rounded border-2 border-gray-900 font-num"><input id="ed-sl-step" type="number" value="${q?.sliderStep??1}" class="px-2 py-2 rounded border-2 border-gray-900 font-num"></div>
-                        ${fmt === 'slider_steal' ? `<div class="flex gap-2 mt-2"><input id="ed-sl-steal" type="number" value="${q?.stealPoints??50}" class="w-28 px-2 py-2 rounded border-2 border-gray-900 font-num"><select id="ed-sl-mode" class="px-2 py-2 rounded border-2 border-gray-900"><option value="closest" ${(q?.stealMode||'closest')==='closest'?'selected':''}>Dichtste bij</option><option value="exact" ${q?.stealMode==='exact'?'selected':''}>Exact goed</option></select></div>` : ''}`;
-                } else if (fmt === 'order') {
-                    box.innerHTML = `<div class="grid sm:grid-cols-2 gap-2">${[0,1,2,3].map(i => `<input id="ed-ord-${i}" type="text" value="${this.escapeHtml((q?.orderItems||[])[i]||'')}" placeholder="Item ${i+1}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">`).join('')}</div>`;
-                } else if (fmt === 'map_pin') {
-                    const lat = q?.lat ?? 52.1326, lng = q?.lng ?? 5.2913;
-                    box.innerHTML = `
-                        <div class="flex gap-2">
-                            <input id="ed-map-search" type="text" placeholder="Zoek een plaats..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchEditorMapLocation();}" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
-                            <button type="button" onclick="app.searchEditorMapLocation()" class="btn-3d btn-teal px-4 py-1.5 text-sm">Zoek</button>
-                        </div>
-                        <div id="ed-map-search-status" class="text-xs font-bold text-gray-600 hidden"></div>
-                        <div class="grid grid-cols-4 gap-2"><input id="ed-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncEditorMapFromInputs()" class="px-2 py-2 rounded border-2 border-gray-900 font-num"><input id="ed-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncEditorMapFromInputs()" class="px-2 py-2 rounded border-2 border-gray-900 font-num"><input id="ed-radius" type="number" value="${q?.radiusKm??25}" onchange="app.syncEditorMapFromInputs()" class="px-2 py-2 rounded border-2 border-gray-900 font-num"><select id="ed-map-mode" onchange="app.syncEditorMapFromInputs()" class="px-2 py-2 rounded border-2 border-gray-900"><option value="radius" ${(q?.mapMode||'radius')==='radius'?'selected':''}>Straal</option><option value="closest" ${q?.mapMode==='closest'?'selected':''}>Dichtste bij</option></select></div>
-                        <div id="editor-map" class="w-full h-64 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>`;
-                    setTimeout(() => this.initEditorMap(lat, lng), 80);
-                } else {
-                    box.innerHTML = `<input id="ed-open-ans" type="text" value="${this.escapeHtml(q?.correctAnswer||'')}" placeholder="Juiste antwoord" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">${mediaBlock}`;
-                }
+                document.getElementById('ed-format-fields').innerHTML = this.getFormatFieldsHtml('ed', fmt, q, null);
+                if (fmt === 'map_pin') setTimeout(() => this.initMapForPrefix('ed', q?.lat ?? 52.1326, q?.lng ?? 5.2913), 80);
             },
             saveQuestionFromEditor() {
                 const quiz = this.getActiveQuiz(); if (!quiz) return;
+                const prefix = 'ed';
                 const fmt = document.getElementById('ed-format').value;
                 const q = {
                     id: this.editingQuestionId || ('qu_' + Date.now()), format: fmt,
@@ -803,39 +829,40 @@
                     text: document.getElementById('ed-text').value.trim() || 'Vraag'
                 };
                 if (fmt === 'mc' || fmt === 'speed_round') {
-                    q.options = [0,1,2,3].map(i => (document.getElementById(`ed-opt-${i}`)?.value || '').trim());
-                    q.correctIndex = Number(document.getElementById('ed-correct-index')?.value) || 0;
-                    q.mediaUrl = (document.getElementById('ed-media-url')?.value || '').trim();
-                    if (this._pendingMediaUpload) q.mediaUpload = this._pendingMediaUpload;
-                    if (fmt === 'speed_round') {
-                        q.speedPoints = (document.getElementById('ed-speed-points')?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
-                        q.speedFallback = Number(document.getElementById('ed-speed-fallback')?.value) || 10;
+                    q.options = [0,1,2,3].map(i => (document.getElementById(`${prefix}-opt-${i}`)?.value || '').trim());
+                    q.correctIndex = Number(document.getElementById(`${prefix}-cor`)?.value) || 0;
+                    if (fmt === 'mc') {
+                        q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                        if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
+                    } else {
+                        q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
+                        q.speedFallback = Number(document.getElementById(`${prefix}-spfb`)?.value) || 10;
                     }
                 } else if (fmt === 'slider' || fmt === 'slider_steal') {
-                    q.sliderAnswer = Number(document.getElementById('ed-sl-ans')?.value) || 50;
-                    q.sliderMin = Number(document.getElementById('ed-sl-min')?.value) || 0;
-                    q.sliderMax = Number(document.getElementById('ed-sl-max')?.value) || 100;
-                    q.sliderStep = Number(document.getElementById('ed-sl-step')?.value) || 1;
+                    q.sliderAnswer = Number(document.getElementById(`${prefix}-sl-ans`)?.value) || 50;
+                    q.sliderMin = Number(document.getElementById(`${prefix}-sl-min`)?.value) || 0;
+                    q.sliderMax = Number(document.getElementById(`${prefix}-sl-max`)?.value) || 100;
+                    q.sliderStep = Number(document.getElementById(`${prefix}-sl-step`)?.value) || 1;
                     if (fmt === 'slider_steal') {
-                        q.stealPoints = Number(document.getElementById('ed-sl-steal')?.value) || 50;
-                        q.stealMode = document.getElementById('ed-sl-mode')?.value || 'closest';
+                        q.stealPoints = Number(document.getElementById(`${prefix}-sl-steal`)?.value) || 50;
+                        q.stealMode = document.getElementById(`${prefix}-sl-mode`)?.value || 'closest';
                     }
                 } else if (fmt === 'order') {
-                    q.orderItems = [0,1,2,3].map(i => (document.getElementById(`ed-ord-${i}`)?.value || '').trim()).filter(Boolean);
+                    q.orderItems = [0,1,2,3].map(i => (document.getElementById(`${prefix}-ord-${i}`)?.value || '').trim()).filter(Boolean);
                     if (q.orderItems.length < 2) { this.showNotice('Vul minimaal 2 items in voor de volgorde.', true); return; }
                 } else if (fmt === 'map_pin') {
-                    q.lat = Number(document.getElementById('ed-lat')?.value) || 52.1326;
-                    q.lng = Number(document.getElementById('ed-lng')?.value) || 5.2913;
-                    q.radiusKm = Number(document.getElementById('ed-radius')?.value) || 25;
-                    q.mapMode = document.getElementById('ed-map-mode')?.value || 'radius';
+                    q.lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326;
+                    q.lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
+                    q.radiusKm = Number(document.getElementById(`${prefix}-rad`)?.value) || 25;
+                    q.mapMode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
                 } else {
-                    q.correctAnswer = (document.getElementById('ed-open-ans')?.value || '').trim();
-                    q.mediaUrl = (document.getElementById('ed-media-url')?.value || '').trim();
-                    if (this._pendingMediaUpload) q.mediaUpload = this._pendingMediaUpload;
+                    q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim();
+                    q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                    if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                 }
+                delete this._prefixUploads[prefix];
                 const idx = quiz.questions.findIndex(x => x.id === q.id);
                 if (idx >= 0) quiz.questions[idx] = q; else quiz.questions.push(q);
-                this._pendingMediaUpload = null;
                 this.saveQuizzes(); this.showView('dashboard');
             },
 
@@ -893,13 +920,7 @@
                     if (this.liveStarted) this.sendCurrentQuestionTo(sourceConn);
                 } else if (msg.type === 'answer') {
                     const p = this.players.find(x => x.id === msg.playerId);
-                    if (p) {
-                        p.answer = msg.value;
-                        p.answeredAt = Date.now();
-                        p.answerSeq = ++this._answerSeqCounter;
-                        this.saveHostSession();
-                        this.renderHostGame();
-                    }
+                    if (p) { p.answer = msg.value; p.answeredAt = Date.now(); p.answerSeq = ++this._answerSeqCounter; this.saveHostSession(); this.renderHostGame(); }
                 } else if (msg.type === 'steal_target') {
                     const quiz = this.getActiveQuiz(); const q = quiz?.questions?.[this.currentQuestionIndex];
                     const qKey = `${this.currentQuestionIndex}_${q?.id}`;
@@ -913,7 +934,7 @@
                     this._stealUsedQuestions.add(qKey);
                     this.saveHostSession(); this.renderHostGame(); this.renderLeaderboard();
                     this.broadcastToPlayers({ type: 'score_update', players: this.players });
-                    this.triggerStealSplash(victim.name, pts);
+                    this.triggerStealSplash(victim.name, pts, victim.id);
                 }
             },
             removePlayer(id) { this.players = this.players.filter(p => p.id !== id); this.saveHostSession(); this.broadcastToPlayers({ type: 'kicked', playerId: id }); this.renderLobbyPlayers(); },
@@ -964,11 +985,7 @@
                     this.saveHostSession(); this.renderHostGame(); this.startHostTimer(quiz?.questions?.[this.currentQuestionIndex]); this.broadcastCurrentQuestion();
                 }
             },
-
-            compareAnswerOrder(a, b) {
-                return ((a.answeredAt || 0) - (b.answeredAt || 0)) || ((a.answerSeq || 0) - (b.answerSeq || 0));
-            },
-
+            compareAnswerOrder(a, b) { return ((a.answeredAt || 0) - (b.answeredAt || 0)) || ((a.answerSeq || 0) - (b.answerSeq || 0)); },
             computeStealWinner(q) {
                 const target = Number(q.sliderAnswer ?? 50);
                 const candidates = this.players.filter(p => p.answer !== null && p.answer !== undefined && String(p.answer).trim() !== '');
@@ -980,10 +997,8 @@
                 candidates.sort((a, b) => (Math.abs(Number(a.answer) - target) - Math.abs(Number(b.answer) - target)) || this.compareAnswerOrder(a, b));
                 return candidates[0] || null;
             },
-
             toggleRevealAnswer() {
-                const quiz = this.getActiveQuiz();
-                const q = quiz?.questions?.[this.currentQuestionIndex];
+                const quiz = this.getActiveQuiz(); const q = quiz?.questions?.[this.currentQuestionIndex];
                 if (!quiz || !q) return;
                 this.answerRevealed = !this.answerRevealed;
                 const qKey = `${this.currentQuestionIndex}_${q.id}`;
@@ -991,19 +1006,14 @@
                 if (this.answerRevealed && !this._scoredQuestions.has(qKey)) {
                     const pts = Number(q.points) || 100;
                     let awarded = false;
-                    if (q.format === 'slider_steal') {
-                        stealWinner = this.computeStealWinner(q);
-                    } else if (q.format === 'speed_round') {
+                    if (q.format === 'slider_steal') stealWinner = this.computeStealWinner(q);
+                    else if (q.format === 'speed_round') {
                         const correctOpt = String((q.options || [])[Number(q.correctIndex) || 0] || '').trim().toLowerCase();
                         const tiers = Array.isArray(q.speedPoints) && q.speedPoints.length ? q.speedPoints : [100, 75, 50, 25];
                         const fallback = Number(q.speedFallback ?? 10);
-                        const correctPlayers = this.players
-                            .filter(p => p.answer !== null && p.answer !== undefined && String(p.answer).trim().toLowerCase() === correctOpt)
-                            .sort((a, b) => this.compareAnswerOrder(a, b));
-                        correctPlayers.forEach((p, idx) => {
-                            p.score = (Number(p.score) || 0) + (idx < tiers.length ? Number(tiers[idx]) : fallback);
-                            awarded = true;
-                        });
+                        this.players.filter(p => p.answer !== null && String(p.answer).trim().toLowerCase() === correctOpt)
+                            .sort((a, b) => this.compareAnswerOrder(a, b))
+                            .forEach((p, idx) => { p.score = (Number(p.score) || 0) + (idx < tiers.length ? Number(tiers[idx]) : fallback); awarded = true; });
                     } else if (q.format === 'order' && Array.isArray(q.orderItems)) {
                         const exp = JSON.stringify(q.orderItems);
                         this.players.forEach(p => { if (p.answer && JSON.stringify(p.answer) === exp) { p.score = (p.score || 0) + pts; awarded = true; } });
@@ -1129,9 +1139,8 @@
                             conn.on('open', () => { conn.send(joinMsg); conn.send({ type: 'request_sync', playerId: pid, name }); });
                             conn.on('data', d => this.handlePlayerMessage(d));
                         };
-                        if (this.peer && !this.peer.destroyed && this.peer.open) {
-                            openConn();
-                        } else {
+                        if (this.peer && !this.peer.destroyed && this.peer.open) openConn();
+                        else {
                             if (this.peer?.disconnected && !this.peer?.destroyed) { try { this.peer.reconnect(); } catch (e) {} }
                             else { this.peer?.destroy(); this.peer = new Peer(PEER_CONFIG); }
                             this.peer.off?.('open');
@@ -1156,7 +1165,11 @@
                     } catch (e) {}
                     this.roomCode = null; this.showView('player-join'); this.showNotice('Lobby beëindigd.', true); return;
                 }
-                if (msg.type === 'steal_event') { if (msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); } this.showStealOverlay(msg.victimName, msg.points); return; }
+                if (msg.type === 'steal_event') {
+                    if (msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
+                    this.playStealSequence(msg.victimId, msg.victimName, msg.points);
+                    return;
+                }
                 if (msg.type === 'joined_ack' && msg.playerId === this.playerId) { if (msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); } if (msg.started) this.sendPlayerSync(); }
                 else if (msg.type === 'score_update' && msg.players) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
                 else if (msg.type === 'reveal_update' && msg.question) {
@@ -1191,10 +1204,13 @@
             submitStealTarget(victimId) {
                 if (!victimId || this._stealSelectedVictimId) return;
                 this._stealSelectedVictimId = victimId; this.savePlayerState();
+                const victim = this.players.find(p => p.id === victimId);
+                const victimName = victim?.name || 'TEAM';
+                const pts = Math.abs(Number(this._stealPointsForQuestion) || 50);
+                this.playStealSequence(victimId, victimName, pts);
                 const m = { type: 'steal_target', playerId: this.playerId, playerName: this.playerName, victimId };
                 try { this.channel?.postMessage(m); } catch (e) {}
                 if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
-                this.renderPlayerReveal(this._lastPlayerQuestion, true);
                 this.showNotice('Steelactie verstuurd!');
             },
             renderPlayerReveal(q, stealUsed = false) {
@@ -1204,8 +1220,7 @@
                 const hasAns = rawAns !== null && rawAns !== undefined && String(rawAns).trim() !== '';
                 const myAnsStr = hasAns ? (Array.isArray(rawAns) ? rawAns.join(' → ') : String(rawAns)) : 'Geen antwoord';
                 let correctText = q.format === 'order' ? (q.orderItems||[]).join(' → ') : String(q.sliderAnswer ?? q.correctAnswer ?? (q.options||[])[q.correctIndex||0] ?? '');
-                let isCorrect = null;
-                let mapDistNote = '';
+                let isCorrect = null, mapDistNote = '';
                 if (q.format === 'mc' || q.format === 'speed_round') isCorrect = hasAns && myAnsStr.toLowerCase() === String((q.options||[])[q.correctIndex||0]||'').toLowerCase();
                 else if (q.format === 'slider' || q.format === 'slider_steal') isCorrect = hasAns && Number(rawAns) === Number(q.sliderAnswer);
                 else if (q.format === 'order') isCorrect = Array.isArray(rawAns) && JSON.stringify(rawAns) === JSON.stringify(q.orderItems||[]);
@@ -1241,7 +1256,7 @@
                     const canSteal = this._stealEligiblePlayerId === this.playerId && !stealUsed && !this._stealSelectedVictimId;
                     const targets = this.players.filter(p => p.id !== this.playerId && p.name !== this.playerName);
                     if (canSteal && targets.length) {
-                        stealHtml = `<div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3"><div class="font-show text-2xl text-rose-700">Jij mag stelen! Kies een tegenstander (-${this._stealPointsForQuestion} ptn):</div>${targets.map(t => `<button onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex justify-between"><span>${this.escapeHtml(t.name)}</span><span class="font-num">${t.score||0} ptn</span></button>`).join('')}</div>`;
+                        stealHtml = `<div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3"><div class="font-show text-2xl text-rose-700">Jij mag stelen! Kies een tegenstander (-${this._stealPointsForQuestion} ptn):</div>${targets.map(t => `<button id="steal-btn-${t.id}" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex justify-between"><span>${this.escapeHtml(t.name)}</span><span class="font-num">${t.score||0} ptn</span></button>`).join('')}</div>`;
                     } else if (canSteal && !targets.length) {
                         stealHtml = `<div class="bg-amber-100 border-2 border-gray-900 rounded-xl p-3 font-bold text-center">Jij mag stelen! Spelerslijst laden... <button onclick="app.sendPlayerSync()" class="underline ml-1">Ververs</button></div>`;
                         setTimeout(() => this.sendPlayerSync(), 400);
@@ -1303,37 +1318,43 @@
                     .then(data => L.geoJSON(data, { style: { fillColor: '#e5e7eb', fillOpacity: 1, color: '#6b7280', weight: 1.2 }, interactive: false }).addTo(map))
                     .catch(() => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map));
             },
-            initEditorMap(lat, lng) {
-                const el = document.getElementById('editor-map'); if (!el || typeof L === 'undefined') return;
-                if (this.editorMap) { this.editorMap.remove(); this.editorMap = null; }
-                this.editorMap = L.map(el, { zoomControl: false }).setView([lat, lng], 7);
-                this.createNoLabelTileLayer(this.editorMap);
-                this.editorMarker = L.marker([lat, lng], { draggable: true }).addTo(this.editorMap);
-                const rad = Number(document.getElementById('ed-radius')?.value) || 25;
-                this.editorCircle = L.circle([lat, lng], { radius: rad * 1000, color: '#10b981', fillOpacity: 0.2 }).addTo(this.editorMap);
-                this.editorMarker.on('dragend', () => { const p = this.editorMarker.getLatLng(); document.getElementById('ed-lat').value = p.lat.toFixed(4); document.getElementById('ed-lng').value = p.lng.toFixed(4); this.editorCircle.setLatLng(p); });
-                this.editorMap.on('click', e => { this.editorMarker.setLatLng(e.latlng); document.getElementById('ed-lat').value = e.latlng.lat.toFixed(4); document.getElementById('ed-lng').value = e.latlng.lng.toFixed(4); this.editorCircle.setLatLng(e.latlng); });
-                this.syncEditorMapFromInputs();
-                setTimeout(() => this.editorMap?.invalidateSize(), 200);
+            initMapForPrefix(prefix, lat = 52.1326, lng = 5.2913) {
+                const el = document.getElementById(`${prefix}-map`); if (!el || typeof L === 'undefined') return;
+                if (this._prefixMaps[prefix]) { try { this._prefixMaps[prefix].map.remove(); } catch (e) {} }
+                const map = L.map(el, { zoomControl: false }).setView([lat, lng], 7);
+                this.createNoLabelTileLayer(map);
+                const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                const rad = Number(document.getElementById(`${prefix}-rad`)?.value) || 25;
+                const circle = L.circle([lat, lng], { radius: rad * 1000, color: '#10b981', fillOpacity: 0.2 }).addTo(map);
+                const setCoords = p => {
+                    const latEl = document.getElementById(`${prefix}-lat`); const lngEl = document.getElementById(`${prefix}-lng`);
+                    if (latEl) latEl.value = p.lat.toFixed(4); if (lngEl) lngEl.value = p.lng.toFixed(4);
+                    circle.setLatLng(p);
+                };
+                marker.on('dragend', () => setCoords(marker.getLatLng()));
+                map.on('click', e => { marker.setLatLng(e.latlng); setCoords(e.latlng); });
+                this._prefixMaps[prefix] = { map, marker, circle };
+                this.syncMapFromPrefix(prefix);
+                setTimeout(() => map.invalidateSize(), 200);
             },
-            syncEditorMapFromInputs() {
-                if (!this.editorMap || !this.editorMarker) return;
-                const lat = Number(document.getElementById('ed-lat')?.value) || 52.1326, lng = Number(document.getElementById('ed-lng')?.value) || 5.2913;
-                const rad = Number(document.getElementById('ed-radius')?.value) || 25, mode = document.getElementById('ed-map-mode')?.value || 'radius';
-                this.editorMarker.setLatLng([lat, lng]); this.editorCircle.setLatLng([lat, lng]); this.editorCircle.setRadius(mode === 'radius' ? rad * 1000 : 0);
+            syncMapFromPrefix(prefix) {
+                const entry = this._prefixMaps?.[prefix]; if (!entry) return;
+                const lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326, lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
+                const rad = Number(document.getElementById(`${prefix}-rad`)?.value) || 25, mode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
+                entry.marker.setLatLng([lat, lng]); entry.circle.setLatLng([lat, lng]); entry.circle.setRadius(mode === 'radius' ? rad * 1000 : 0);
             },
-            async searchEditorMapLocation() {
-                const q = (document.getElementById('ed-map-search')?.value || '').trim();
-                const st = document.getElementById('ed-map-search-status');
+            async searchMapLocation(prefix) {
+                const q = (document.getElementById(`${prefix}-map-search`)?.value || '').trim();
+                const st = document.getElementById(`${prefix}-map-search-status`);
                 if (!q) return;
-                if (st) { st.textContent = 'Zoeken...'; st.className = 'text-xs font-bold text-sky-800'; }
+                if (st) { st.textContent = 'Zoeken...'; st.classList.remove('hidden'); }
                 try {
                     const data = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`)).json();
                     if (!data?.length) return;
                     const lat = Number(data[0].lat), lng = Number(data[0].lon);
-                    document.getElementById('ed-lat').value = lat.toFixed(4); document.getElementById('ed-lng').value = lng.toFixed(4);
-                    this.syncEditorMapFromInputs(); this.editorMap?.setView([lat, lng], 8);
-                    if (st) { st.textContent = `Gevonden: ${data[0].display_name}`; st.className = 'text-xs font-bold text-emerald-700'; }
+                    document.getElementById(`${prefix}-lat`).value = lat.toFixed(4); document.getElementById(`${prefix}-lng`).value = lng.toFixed(4);
+                    this.syncMapFromPrefix(prefix); this._prefixMaps?.[prefix]?.map.setView([lat, lng], 8);
+                    if (st) st.textContent = `Gevonden: ${data[0].display_name}`;
                 } catch (e) {}
             },
             initPlayerMap() {
