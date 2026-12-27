@@ -36,6 +36,12 @@
             font-family: 'Bangers', cursive;
             letter-spacing: 0.05em;
         }
+        .font-num {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+        }
         .show-card {
             background: #fffcf7;
             border: 3.5px solid var(--ink);
@@ -50,13 +56,8 @@
             letter-spacing: 0.06em;
             font-weight: 400;
         }
-        .btn-3d:hover {
-            transform: translate(-1px, -1px);
-        }
-        .btn-3d:active {
-            transform: translate(3px, 3px);
-            box-shadow: 1px 1px 0 var(--ink) !important;
-        }
+        .btn-3d:hover { transform: translate(-1px, -1px); }
+        .btn-3d:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink) !important; }
         .btn-primary { background: #fb923c; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .btn-teal    { background: #22d3ee; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .btn-violet  { background: #c084fc; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
@@ -126,7 +127,7 @@
             </svg>
             <div id="steal-splash-label" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
                 <div class="text-xs font-bold uppercase tracking-widest text-yellow-200 drop-shadow-[2px_2px_0_#111827]">GESTOLEN!</div>
-                <div id="steal-splash-text" class="font-show text-4xl sm:text-6xl text-red-600 leading-none" style="-webkit-text-stroke: 2.5px #111827; text-shadow: 4px 4px 0 #111827;">SPELER -50</div>
+                <div id="steal-splash-text" class="font-num text-4xl sm:text-6xl text-red-600 leading-none" style="-webkit-text-stroke: 2.5px #111827; text-shadow: 4px 4px 0 #111827;">SPELER -50</div>
             </div>
         </div>
     </div>
@@ -215,7 +216,7 @@
                             <div class="absolute -right-[7px] top-32 w-[5px] h-16 bg-gray-800 rounded-r-md"></div>
                             <div class="relative w-full h-full bg-[#fffcf7] rounded-[2.4rem] overflow-hidden flex flex-col border-2 border-gray-800">
                                 <div class="flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-bold text-gray-900 bg-yellow-200/80 border-b-2 border-gray-900">
-                                    <span>19:42</span>
+                                    <span class="font-num">19:42</span>
                                     <div class="w-20 h-5 bg-gray-900 rounded-full"></div>
                                     <div class="flex items-center gap-1">
                                         <i class="fa-solid fa-wifi text-[10px]"></i>
@@ -237,7 +238,7 @@
                                             <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">C. Utrecht</div>
                                             <div class="p-3 rounded-xl border-2 border-gray-900 bg-white font-bold text-sm opacity-75">D. Den Haag</div>
                                         </div>
-                                        <div class="text-center font-show text-xl text-emerald-700">+100 ptn!</div>
+                                        <div class="text-center font-num text-xl text-emerald-700">+100 ptn!</div>
                                     </div>
                                     <div class="phone-slide phone-slide-2 p-4 flex flex-col justify-between">
                                         <div>
@@ -245,7 +246,7 @@
                                             <div class="font-show text-2xl text-gray-900 mt-3 leading-tight">Hoeveel inwoners heeft Leiden?</div>
                                         </div>
                                         <div class="my-6 text-center space-y-4">
-                                            <div class="font-show text-5xl text-orange-500 drop-shadow-[2px_2px_0_#111827]">130.000</div>
+                                            <div class="font-num text-4xl text-orange-500 drop-shadow-[2px_2px_0_#111827]">130.000</div>
                                             <div class="w-full h-4 bg-gray-200 rounded-full border-2 border-gray-900 relative">
                                                 <div class="h-full w-2/3 bg-orange-400 rounded-full"></div>
                                                 <div class="w-6 h-6 bg-yellow-300 border-2 border-gray-900 rounded-full absolute top-1/2 -translate-y-1/2 left-2/3 -translate-x-1/2 shadow-[2px_2px_0_#111827]"></div>
@@ -265,7 +266,7 @@
                                                 <circle cx="118" cy="112" r="6" fill="#ef4444" stroke="#111827" stroke-width="2"/>
                                             </svg>
                                         </div>
-                                        <div class="text-center font-show text-lg text-emerald-700">Raak! Binnen 2 km</div>
+                                        <div class="text-center font-num text-lg text-emerald-700">Raak! Binnen 2 km</div>
                                     </div>
                                     <div class="phone-slide phone-slide-4 p-4 flex flex-col justify-between">
                                         <div>
@@ -275,7 +276,7 @@
                                         <div class="flex flex-col items-center justify-center my-6">
                                             <div class="w-32 h-32 rounded-full bg-rose-500 border-4 border-gray-900 shadow-[0_8px_0_#111827] flex items-center justify-center text-white font-show text-4xl">BUZZ!</div>
                                         </div>
-                                        <div class="text-center font-show text-xl text-rose-600"><i class="fa-solid fa-bolt"></i> Snelste +100 ptn!</div>
+                                        <div class="text-center font-num text-xl text-rose-600"><i class="fa-solid fa-bolt"></i> Snelste +100 ptn!</div>
                                     </div>
                                     <div class="phone-slide phone-slide-5 p-4 flex flex-col justify-between">
                                         <div>
@@ -304,11 +305,11 @@
             <div id="dashboard-resume-banner" class="hidden show-card p-4 sm:p-5 !bg-emerald-200 flex flex-wrap items-center justify-between gap-3">
                 <div class="space-y-0.5">
                     <div class="text-xs font-bold uppercase text-emerald-950"><i class="fa-solid fa-tower-broadcast mr-1"></i> Actieve Livequiz gevonden</div>
-                    <div id="dashboard-resume-meta" class="font-show text-2xl text-gray-900">Kamer 000000 • Vraag 1/1</div>
+                    <div id="dashboard-resume-meta" class="font-num text-xl sm:text-2xl text-gray-900">Kamer 000000 • Vraag 1/1</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="app.resumeLiveSession()" class="btn-3d btn-green px-5 py-2 text-base">Hervat Livequiz</button>
-                    <button onclick="app.clearLiveSession()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold text-rose-700 hover:bg-rose-50">Beëindig sessie</button>
+                    <button onclick="app.clearLiveSession()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold text-rose-700 hover:bg-rose-50">Lobby beëindigen</button>
                 </div>
             </div>
 
@@ -347,8 +348,8 @@
                         <input id="setting-desc" type="text" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold" placeholder="Korte uitleg voor de spelers">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Standaard tijdslimiet (sec, 0 = geen)</label>
-                        <input id="setting-timer" type="number" min="0" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                        <label class="block text-xs font-bold uppercase text-emerald-900 mb-1">Vooraf ingestelde tijd (sec, standaard uit)</label>
+                        <input id="setting-timer" type="number" min="0" onchange="app.updateQuizMeta()" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-900 bg-white font-bold font-num">
                     </div>
                 </div>
             </div>
@@ -393,17 +394,17 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Punten</label>
-                        <input id="ed-points" type="number" value="100" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold">
+                        <input id="ed-points" type="number" value="100" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num">
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 bg-amber-50 border-2 border-gray-900 rounded-xl p-3">
                     <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
-                        <input id="ed-timer-enabled" type="checkbox" checked onchange="app.toggleEditorTimerInput()" class="w-4 h-4 accent-orange-500">
-                        <span>Tijdslimiet inschakelen</span>
+                        <input id="ed-timer-enabled" type="checkbox" onchange="app.toggleEditorTimerInput()" class="w-4 h-4 accent-orange-500">
+                        <span>Timer aanzetten voor deze vraag</span>
                     </label>
                     <div class="flex items-center gap-2">
-                        <label class="text-xs font-bold uppercase text-gray-700">Seconden:</label>
-                        <input id="ed-timer-sec" type="number" min="5" value="30" class="w-24 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-bold text-sm">
+                        <label class="text-xs font-bold uppercase text-gray-700">Ingestelde tijd (sec):</label>
+                        <input id="ed-timer-sec" type="number" min="5" value="30" class="w-24 px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-bold text-sm font-num">
                     </div>
                 </div>
                 <div>
@@ -422,7 +423,7 @@
         <section id="view-host-lobby" class="hidden space-y-6">
             <div class="show-card p-6 sm:p-8 text-center space-y-4 bg-gradient-to-br from-indigo-100 to-yellow-100">
                 <div class="text-xs font-bold uppercase tracking-wider text-indigo-900">Kamercode</div>
-                <div id="lobby-room-code" class="font-show text-6xl sm:text-7xl text-indigo-900 tracking-widest drop-shadow-[2px_2px_0_#fde047]">000000</div>
+                <div id="lobby-room-code" class="font-num text-6xl sm:text-7xl text-indigo-900 tracking-widest drop-shadow-[2px_2px_0_#fde047]">000000</div>
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-6 pt-2">
                     <div id="lobby-qr-box" class="bg-white p-3 rounded-2xl border-[3px] border-gray-900 shadow-[4px_4px_0_#111827]"></div>
                     <div class="w-full max-w-sm space-y-2 text-left">
@@ -432,10 +433,11 @@
                             <button onclick="app.renderLobbyQR()" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-indigo-600 text-white text-xs font-bold">Update QR</button>
                         </div>
                         <button onclick="app.startGame()" class="btn-3d btn-teal w-full py-3 mt-2 text-xl">Start Spel</button>
+                        <button onclick="app.clearLiveSession()" class="w-full py-2 rounded-xl border-2 border-gray-900 bg-rose-100 text-rose-900 text-xs font-bold hover:bg-rose-200">Lobby beëindigen</button>
                     </div>
                 </div>
                 <div class="border-t-2 border-gray-900/20 pt-4 text-left">
-                    <div class="font-show text-2xl text-indigo-900 mb-2">Spelers in de lobby (<span id="lobby-player-count">0</span>)</div>
+                    <div class="font-show text-2xl text-indigo-900 mb-2">Spelers in de lobby (<span id="lobby-player-count" class="font-num">0</span>)</div>
                     <div id="lobby-players-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
                 </div>
             </div>
@@ -448,8 +450,8 @@
                     <div>
                         <div id="hg-round" class="text-xs font-bold uppercase text-amber-800">Ronde</div>
                         <div class="flex items-center gap-3">
-                            <div id="hg-progress" class="font-show text-2xl text-indigo-900">Vraag 1/1</div>
-                            <div id="hg-timer-badge" class="hidden px-3 py-1 rounded-full border-2 border-gray-900 bg-orange-300 font-show text-xl">30s</div>
+                            <div id="hg-progress" class="font-num text-2xl text-indigo-900">Vraag 1/1</div>
+                            <div id="hg-timer-badge" class="hidden px-3 py-1 rounded-full border-2 border-gray-900 bg-orange-300 font-num text-xl">30s</div>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -479,7 +481,7 @@
                 <h2 class="font-show text-4xl text-teal-700">Doe mee met de Gameshow!</h2>
                 <div>
                     <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Kamercode</label>
-                    <input id="join-code" type="text" maxlength="6" placeholder="123456" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-show text-3xl uppercase tracking-widest bg-yellow-50">
+                    <input id="join-code" type="text" maxlength="6" placeholder="123456" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-num text-3xl uppercase tracking-widest bg-yellow-50">
                 </div>
                 <div>
                     <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Jouw naam / Teamnaam</label>
@@ -493,8 +495,8 @@
         <section id="view-player-game" class="hidden max-w-xl mx-auto">
             <div class="show-card p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                    <span id="pg-room-badge" class="bg-cyan-200 border-2 border-gray-900 text-gray-900 font-bold text-xs px-3 py-1 rounded-full">Kamer</span>
-                    <span id="pg-timer-badge" class="hidden bg-orange-300 border-2 border-gray-900 text-gray-900 font-show text-lg px-3 py-0.5 rounded-full">30s</span>
+                    <span id="pg-room-badge" class="bg-cyan-200 border-2 border-gray-900 text-gray-900 font-num text-xs px-3 py-1 rounded-full">Kamer</span>
+                    <span id="pg-timer-badge" class="hidden bg-orange-300 border-2 border-gray-900 text-gray-900 font-num text-lg px-3 py-0.5 rounded-full">30s</span>
                     <span id="pg-player-badge" class="font-show text-orange-600 text-xl">Speler</span>
                 </div>
                 <div id="pg-content" class="space-y-4"></div>
@@ -545,6 +547,7 @@
             _lastPlayerQuestion: null,
             _lastPlayerRevealed: false,
             _lastPlayerAnswer: null,
+            _mcOptionMap: [],
             _joinAckReceived: false,
             _joinRetryTimer: null,
             _peerConnecting: false,
@@ -560,6 +563,7 @@
             _hostTimeLeft: 0,
             _playerTimerInterval: null,
             _playerTimeLeft: 0,
+            _playerTimedOut: false,
             editorMap: null,
             editorMarker: null,
             editorCircle: null,
@@ -589,7 +593,7 @@
                             format: 'mc',
                             text: 'Wat is de hoofdstad van Nederland?',
                             points: 100,
-                            timerEnabled: true,
+                            timerEnabled: false,
                             timerSec: 30,
                             options: ['Amsterdam', 'Rotterdam', 'Utrecht', 'Den Haag'],
                             correctIndex: 0
@@ -614,7 +618,7 @@
                     this.rejoinAsPlayer(urlCode, urlPid, urlName);
                 } else if (urlCode && savedSession && savedSession.code === urlCode) {
                     this.rejoinAsPlayer(savedSession.code, savedSession.playerId, savedSession.name);
-                } else if (savedSession && savedSession.code && savedSession.playerId) {
+                } else if (savedSession && savedSession.code && savedSession.playerId && !this.roomCode) {
                     this.rejoinAsPlayer(savedSession.code, savedSession.playerId, savedSession.name);
                 } else if (urlCode) {
                     const codeInput = document.getElementById('join-code');
@@ -644,7 +648,24 @@
             },
 
             saveQuizzes() {
-                try { localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes)); } catch (e) {}
+                try {
+                    localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes));
+                } catch (e) {
+                    try {
+                        const stripped = this.quizzes.map(q => ({
+                            ...q,
+                            questions: (q.questions || []).map(qu => {
+                                const copy = { ...qu };
+                                delete copy.mediaUpload;
+                                return copy;
+                            })
+                        }));
+                        localStorage.setItem('gameshow_quizzes', JSON.stringify(stripped));
+                        this.showNotice('Opslaglimiet bereikt: geüploade video\'s zijn niet lokaal bewaard.', true);
+                    } catch (e2) {
+                        this.showNotice('Kon quiz niet opslaan in browseropslag.', true);
+                    }
+                }
             },
 
             saveHostSession() {
@@ -682,22 +703,40 @@
             },
 
             clearLiveSession() {
+                const oldCode = this.roomCode;
+                if (oldCode) this.broadcastToPlayers({ type: 'room_closed', roomCode: oldCode });
                 try { localStorage.removeItem('gameshow_host_session'); } catch (e) {}
+                try { sessionStorage.removeItem('gameshow_host_session'); } catch (e) {}
+                if (oldCode) {
+                    try { localStorage.removeItem('gameshow_player_state_' + oldCode); } catch (e) {}
+                    try { sessionStorage.removeItem('gameshow_player_state_' + oldCode); } catch (e) {}
+                }
+
+                clearInterval(this._hostTimerInterval);
+                this._hostTimerInterval = null;
+
+                if (Array.isArray(this.peerConns)) {
+                    this.peerConns.forEach(c => { try { c.close(); } catch (e) {} });
+                }
+                this.peerConns = [];
+                try { if (this.peer) this.peer.destroy(); } catch (e) {}
+                this.peer = null;
+                try { if (this.channel) this.channel.close(); } catch (e) {}
+                this.channel = null;
+
                 this.roomCode = null;
                 this.players = [];
-                this.peerConns = [];
                 this.currentQuestionIndex = 0;
                 this.liveStarted = false;
                 this.answerRevealed = false;
                 this._scoredQuestions = new Set();
                 this._stealUsedQuestions = new Set();
-                clearInterval(this._hostTimerInterval);
-                try { if (this.peer) this.peer.destroy(); } catch (e) {}
-                this.peer = null;
-                try { if (this.channel) this.channel.close(); } catch (e) {}
-                this.channel = null;
+
+                try { history.replaceState(null, '', window.location.href.split('?')[0]); } catch (e) {}
+
                 this.updateResumeUI();
-                this.showNotice('Actieve live-sessie beëindigd.');
+                this.showView('dashboard');
+                this.showNotice('Lobby volledig beëindigd.');
             },
 
             updateResumeUI() {
@@ -800,26 +839,50 @@
                 const fmt = document.getElementById('new-round-format')?.value || 'mc';
                 const box = document.getElementById('new-round-preview');
                 if (!box) return;
+
                 let extra = '';
-                if (fmt === 'slider_steal') {
+                if (fmt === 'mc' || fmt === 'speed_round') {
                     extra = `
-                        <div class="flex flex-wrap gap-3 items-center">
-                            <label class="flex items-center gap-1.5"><span>Steelmodus:</span>
-                            <select id="draft-steal-mode" class="px-2 py-1 rounded border-2 border-gray-900 bg-yellow-50">
-                                <option value="closest">Dichtste bij mag stelen</option>
-                                <option value="exact">Alleen exact goed mag stelen</option>
-                            </select></label>
-                            <label class="flex items-center gap-1.5"><span>Steelpunten:</span>
-                            <input id="draft-steal-pts" type="number" value="50" class="w-24 px-2 py-1 rounded border-2 border-gray-900"></label>
+                        <div class="grid sm:grid-cols-2 gap-2">
+                            <input id="draft-opt-0" type="text" placeholder="Optie A" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                            <input id="draft-opt-1" type="text" placeholder="Optie B" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                            <input id="draft-opt-2" type="text" placeholder="Optie C" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                            <input id="draft-opt-3" type="text" placeholder="Optie D" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
                         </div>`;
+                } else if (fmt === 'slider' || fmt === 'slider_steal') {
+                    extra = `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <input id="draft-sl-ans" type="number" value="50" placeholder="Juiste getal" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                            <input id="draft-sl-min" type="number" value="0" placeholder="Min" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                            <input id="draft-sl-max" type="number" value="100" placeholder="Max" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                            <input id="draft-sl-step" type="number" value="1" placeholder="Stap" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                        </div>
+                        ${fmt === 'slider_steal' ? `
+                            <div class="flex flex-wrap gap-3 items-center pt-1">
+                                <select id="draft-steal-mode" class="px-2 py-1 rounded border-2 border-gray-900 bg-yellow-50 text-xs font-bold">
+                                    <option value="closest">Dichtste bij mag stelen</option>
+                                    <option value="exact">Alleen exact goed mag stelen</option>
+                                </select>
+                                <input id="draft-steal-pts" type="number" value="50" placeholder="Steelpunten" class="w-28 px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs font-bold font-num">
+                            </div>` : ''}`;
                 } else if (fmt === 'order') {
-                    extra = `<div>Bij het toevoegen van vragen in deze ronde vul je de items in de juiste volgorde in; spelers slepen ze op hun telefoon.</div>`;
-                } else if (fmt === 'mc' || fmt === 'open') {
-                    extra = `<div>Ondersteunt optioneel een videolink of videobestand bij elke vraag.</div>`;
+                    extra = `
+                        <div class="grid sm:grid-cols-2 gap-2">
+                            ${[0,1,2,3].map(i => `<input id="draft-ord-${i}" type="text" placeholder="Item ${i + 1} (${i === 0 ? 'eerst' : i === 3 ? 'laatst' : 'daarna'})" class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">`).join('')}
+                        </div>`;
                 } else if (fmt === 'map_pin') {
-                    extra = `<div>Onthulling toont een stippellijn bovenop de landenkaart.</div>`;
+                    extra = `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <input id="draft-lat" type="number" step="0.0001" value="52.1326" placeholder="Lat" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                            <input id="draft-lng" type="number" step="0.0001" value="5.2913" placeholder="Lng" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                            <input id="draft-rad" type="number" value="25" placeholder="Straal (km)" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold font-num">
+                            <select id="draft-mapmode" class="px-2 py-1 rounded border-2 border-gray-900 bg-white font-bold"><option value="radius">Binnen straal</option><option value="closest">Dichtste bij wint</option></select>
+                        </div>`;
+                } else if (fmt === 'open') {
+                    extra = `<input id="draft-open-ans" type="text" placeholder="Voorbeeld- of juiste antwoord (optioneel)" class="w-full px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">`;
                 }
-                box.innerHTML = `<div class="text-amber-900 uppercase">Geselecteerd ronde-format: ${FORMAT_LABELS[fmt] || fmt}</div>${extra}`;
+
+                box.innerHTML = `<div class="text-amber-900 uppercase mb-1">Invoer voor format: ${FORMAT_LABELS[fmt] || fmt}</div>${extra}`;
             },
 
             showView(view) {
@@ -865,10 +928,10 @@
                     return `
                         <div class="flex items-center justify-between gap-2 bg-yellow-100 border-2 border-gray-900 rounded-xl px-3 py-2">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-base">${medals[i] || (i + 1) + '.'}</span>
+                                <span class="text-base font-num">${medals[i] || (i + 1) + '.'}</span>
                                 <span class="font-bold truncate">${this.escapeHtml(p.name)}</span>
                             </div>
-                            <span class="font-show text-xl ${scoreCls}">${score}</span>
+                            <span class="font-num text-xl ${scoreCls}">${score}</span>
                         </div>`;
                 }).join('');
             },
@@ -992,7 +1055,7 @@
                             <div class="p-4 rounded-2xl border-2 border-gray-900 ${active ? 'bg-white shadow-[4px_4px_0_#111827]' : 'bg-white/80'} space-y-3">
                                 <div>
                                     <div class="font-show text-2xl text-indigo-900 truncate">${this.escapeHtml(q.title)}</div>
-                                    <div class="text-xs font-bold text-gray-600">${(q.questions || []).length} vragen • ${q.mode === 'teams' ? 'Teams' : 'Ieder voor zich'}</div>
+                                    <div class="text-xs font-bold text-gray-600"><span class="font-num">${(q.questions || []).length}</span> vragen • ${q.mode === 'teams' ? 'Teams' : 'Ieder voor zich'}</div>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <button onclick="app.selectQuiz('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-indigo-200 text-gray-900 text-xs font-bold">Selecteer</button>
@@ -1033,22 +1096,22 @@
                         } else if (fmt === 'slider' || fmt === 'slider_steal') {
                             extra = `
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                    <div><label class="font-bold block">Juiste getal</label><input id="in-sl-ans-${r.id}" type="number" value="50" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
-                                    <div><label class="font-bold block">Minimum</label><input id="in-sl-min-${r.id}" type="number" value="0" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
-                                    <div><label class="font-bold block">Maximum</label><input id="in-sl-max-${r.id}" type="number" value="100" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
-                                    <div><label class="font-bold block">Stapgrootte</label><input id="in-sl-step-${r.id}" type="number" value="1" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Juiste getal</label><input id="in-sl-ans-${r.id}" type="number" value="50" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
+                                    <div><label class="font-bold block">Minimum</label><input id="in-sl-min-${r.id}" type="number" value="0" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
+                                    <div><label class="font-bold block">Maximum</label><input id="in-sl-max-${r.id}" type="number" value="100" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
+                                    <div><label class="font-bold block">Stapgrootte</label><input id="in-sl-step-${r.id}" type="number" value="1" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
                                 </div>
                                 ${fmt === 'slider_steal' ? `
                                     <div class="flex flex-wrap gap-3 text-xs">
-                                        <div><label class="font-bold block text-rose-700">Punten stelen</label><input id="in-sl-steal-${r.id}" type="number" value="${r.stealPoints ?? 50}" class="w-32 px-2 py-1 rounded border-2 border-gray-900"></div>
+                                        <div><label class="font-bold block text-rose-700">Punten stelen</label><input id="in-sl-steal-${r.id}" type="number" value="${r.stealPoints ?? 50}" class="w-32 px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
                                         <div><label class="font-bold block text-rose-700">Steelmodus</label><select id="in-sl-mode-${r.id}" class="px-2 py-1 rounded border-2 border-gray-900"><option value="closest" ${(r.stealMode||'closest')==='closest'?'selected':''}>Dichtste bij mag stelen</option><option value="exact" ${r.stealMode==='exact'?'selected':''}>Alleen exact goed</option></select></div>
                                     </div>` : ''}`;
                         } else if (fmt === 'map_pin') {
                             extra = `
                                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                    <div><label class="font-bold block">Lat</label><input id="in-lat-${r.id}" type="number" step="0.0001" value="52.1326" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
-                                    <div><label class="font-bold block">Lng</label><input id="in-lng-${r.id}" type="number" step="0.0001" value="5.2913" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
-                                    <div><label class="font-bold block">Straal (km)</label><input id="in-rad-${r.id}" type="number" value="25" class="w-full px-2 py-1 rounded border-2 border-gray-900"></div>
+                                    <div><label class="font-bold block">Lat</label><input id="in-lat-${r.id}" type="number" step="0.0001" value="52.1326" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
+                                    <div><label class="font-bold block">Lng</label><input id="in-lng-${r.id}" type="number" step="0.0001" value="5.2913" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
+                                    <div><label class="font-bold block">Straal (km)</label><input id="in-rad-${r.id}" type="number" value="25" class="w-full px-2 py-1 rounded border-2 border-gray-900 font-num"></div>
                                     <div><label class="font-bold block">Modus</label><select id="in-mapmode-${r.id}" class="w-full px-2 py-1 rounded border-2 border-gray-900"><option value="radius">Binnen straal</option><option value="closest">Dichtste bij wint</option></select></div>
                                 </div>`;
                         } else if (fmt === 'open') {
@@ -1068,9 +1131,9 @@
                                 <div class="font-show text-2xl text-amber-900">${this.escapeHtml(r.name)} <span class="font-sans text-xs font-bold bg-yellow-200 border border-gray-900 px-2 py-0.5 rounded-full ml-2">${FORMAT_LABELS[fmt] || fmt}</span></div>
                                 <div class="grid sm:grid-cols-6 gap-2 items-center">
                                     <input id="in-q-${r.id}" type="text" placeholder="Nieuwe vraag in deze ronde..." class="sm:col-span-3 px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
-                                    <input id="in-pts-${r.id}" type="number" value="100" placeholder="Punten" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
-                                    <input id="in-timer-${r.id}" type="number" min="5" value="${quiz.defaultTimer || 30}" placeholder="Sec" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
-                                    <label class="flex items-center gap-1 text-xs font-bold"><input id="in-timeren-${r.id}" type="checkbox" checked class="w-4 h-4 accent-orange-500"> Tijd</label>
+                                    <input id="in-pts-${r.id}" type="number" value="100" placeholder="Punten" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
+                                    <input id="in-timer-${r.id}" type="number" min="5" value="${quiz.defaultTimer || 30}" placeholder="Sec" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
+                                    <label class="flex items-center gap-1 text-xs font-bold"><input id="in-timeren-${r.id}" type="checkbox" class="w-4 h-4 accent-orange-500"> Timer</label>
                                 </div>
                                 ${extra}
                                 <button onclick="app.addInlineQuestion('${r.id}')" class="btn-3d btn-amber px-4 py-1.5 text-sm">+ Vraag toevoegen aan ronde</button>
@@ -1094,14 +1157,14 @@
                             <details class="bg-white border-2 border-gray-900 rounded-2xl overflow-hidden shadow-[3px_3px_0_#111827]">
                                 <summary class="cursor-pointer select-none px-4 py-3 flex items-center justify-between bg-sky-200 hover:bg-sky-300 transition">
                                     <span class="font-show text-xl text-sky-950">${this.escapeHtml(roundName)}</span>
-                                    <span class="text-xs font-bold text-gray-900 bg-white px-2.5 py-1 rounded-full border-2 border-gray-900">${items.length} ${items.length === 1 ? 'vraag' : 'vragen'}</span>
+                                    <span class="text-xs font-bold text-gray-900 bg-white px-2.5 py-1 rounded-full border-2 border-gray-900 font-num">${items.length} ${items.length === 1 ? 'vraag' : 'vragen'}</span>
                                 </summary>
                                 <div class="p-3 space-y-2 border-t-2 border-gray-900">
                                     ${items.map(({ q, idx }) => `
                                         <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50 border-2 border-gray-900 rounded-xl p-3">
                                             <div>
-                                                <div class="text-xs font-bold text-sky-800 uppercase">${FORMAT_LABELS[q.format] || q.format} • ${q.points ?? 100} ptn • ${q.timerEnabled === false ? 'Geen timer' : (q.timerSec || 30) + 's'}</div>
-                                                <div class="font-bold text-gray-900">${idx + 1}. ${this.escapeHtml(q.text)}</div>
+                                                <div class="text-xs font-bold text-sky-800 uppercase">${FORMAT_LABELS[q.format] || q.format} • <span class="font-num">${q.points ?? 100} ptn</span> • <span class="font-num">${q.timerEnabled ? (q.timerSec || 30) + 's aan' : (q.timerSec || 30) + 's uit'}</span></div>
+                                                <div class="font-bold text-gray-900"><span class="font-num">${idx + 1}.</span> ${this.escapeHtml(q.text)}</div>
                                             </div>
                                             <div class="flex gap-2">
                                                 <button onclick="app.openQuestionEditor('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-sky-200 text-gray-900 text-xs font-bold">Bewerk</button>
@@ -1127,7 +1190,7 @@
                 const inp = document.getElementById('ed-timer-sec');
                 if (inp) {
                     inp.disabled = !enabled;
-                    inp.classList.toggle('opacity-50', !enabled);
+                    inp.classList.toggle('opacity-60', !enabled);
                 }
             },
 
@@ -1141,7 +1204,7 @@
                 document.getElementById('ed-format').value = q ? q.format : 'mc';
                 document.getElementById('ed-round').value = q ? (q.round || '') : '';
                 document.getElementById('ed-points').value = q ? (q.points ?? 100) : 100;
-                document.getElementById('ed-timer-enabled').checked = q ? (q.timerEnabled !== false) : true;
+                document.getElementById('ed-timer-enabled').checked = q ? Boolean(q.timerEnabled) : false;
                 document.getElementById('ed-timer-sec').value = q ? (q.timerSec ?? quiz.defaultTimer ?? 30) : (quiz.defaultTimer ?? 30);
                 this.toggleEditorTimerInput();
                 document.getElementById('ed-text').value = q ? q.text : '';
@@ -1204,20 +1267,20 @@
                         ${fmt === 'speed_round' ? `
                             <div class="bg-amber-100 border-2 border-gray-900 rounded-xl p-4 space-y-2">
                                 <div class="font-bold text-sm text-amber-900">Trapsgewijze punten</div>
-                                <input id="ed-speed-points" type="text" value="${sp.join(',')}" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
-                                <input id="ed-speed-fallback" type="number" value="${existingQ?.speedFallback ?? 10}" class="w-32 px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold">
+                                <input id="ed-speed-points" type="text" value="${sp.join(',')}" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold font-num">
+                                <input id="ed-speed-fallback" type="number" value="${existingQ?.speedFallback ?? 10}" class="w-32 px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-sm font-bold font-num">
                             </div>` : ''}`;
                 } else if (fmt === 'slider' || fmt === 'slider_steal') {
                     box.innerHTML = `
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Juiste getal</label><input id="ed-sl-ans" type="number" value="${existingQ?.sliderAnswer ?? 50}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Minimum</label><input id="ed-sl-min" type="number" value="${existingQ?.sliderMin ?? 0}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Maximum</label><input id="ed-sl-max" type="number" value="${existingQ?.sliderMax ?? 100}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Stapgrootte</label><input id="ed-sl-step" type="number" value="${existingQ?.sliderStep ?? 1}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Juiste getal</label><input id="ed-sl-ans" type="number" value="${existingQ?.sliderAnswer ?? 50}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Minimum</label><input id="ed-sl-min" type="number" value="${existingQ?.sliderMin ?? 0}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Maximum</label><input id="ed-sl-max" type="number" value="${existingQ?.sliderMax ?? 100}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Stapgrootte</label><input id="ed-sl-step" type="number" value="${existingQ?.sliderStep ?? 1}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
                         </div>
                         ${fmt === 'slider_steal' ? `
                             <div class="bg-rose-100 border-2 border-gray-900 rounded-xl p-4 grid sm:grid-cols-2 gap-3">
-                                <div><label class="block text-xs font-bold uppercase text-rose-900 mb-1">Punten stelen</label><input id="ed-sl-steal" type="number" value="${existingQ?.stealPoints ?? 50}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                                <div><label class="block text-xs font-bold uppercase text-rose-900 mb-1">Punten stelen</label><input id="ed-sl-steal" type="number" value="${existingQ?.stealPoints ?? 50}" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
                                 <div><label class="block text-xs font-bold uppercase text-rose-900 mb-1">Steelmodus</label><select id="ed-sl-mode" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"><option value="closest" ${(existingQ?.stealMode||'closest')==='closest'?'selected':''}>Dichtste bij mag stelen</option><option value="exact" ${existingQ?.stealMode==='exact'?'selected':''}>Alleen exact goed mag stelen</option></select></div>
                             </div>` : ''}`;
                 } else if (fmt === 'map_pin') {
@@ -1232,9 +1295,9 @@
                         </div>
                         <div id="ed-map-search-status" class="text-xs font-bold text-gray-600 hidden"></div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Latitude</label><input id="ed-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Longitude</label><input id="ed-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
-                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Straal (km)</label><input id="ed-radius" type="number" value="${rad}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Latitude</label><input id="ed-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Longitude</label><input id="ed-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
+                            <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Straal (km)</label><input id="ed-radius" type="number" value="${rad}" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold font-num"></div>
                             <div><label class="block text-xs font-bold uppercase text-gray-700 mb-1">Beoordeling</label><select id="ed-map-mode" onchange="app.syncEditorMapFromInputs()" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white font-bold"><option value="radius" ${mode==='radius'?'selected':''}>Binnen straal</option><option value="closest" ${mode==='closest'?'selected':''}>Dichtste bij wint</option></select></div>
                         </div>
                         <div id="editor-map" class="w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>`;
@@ -1397,6 +1460,11 @@
 
             // --- LIVE LOBBY & NETWERK ---
             startLiveLobby(quizId) {
+                if (this.roomCode) {
+                    this.broadcastToPlayers({ type: 'room_closed', roomCode: this.roomCode });
+                    try { if (this.peer) this.peer.destroy(); } catch (e) {}
+                    try { if (this.channel) this.channel.close(); } catch (e) {}
+                }
                 if (quizId) this.activeQuizId = quizId;
                 this.roomCode = String(Math.floor(100000 + Math.random() * 900000));
                 this.players = [];
@@ -1548,7 +1616,7 @@
             startHostTimer(q) {
                 clearInterval(this._hostTimerInterval);
                 const badge = document.getElementById('hg-timer-badge');
-                if (!q || q.timerEnabled === false) {
+                if (!q || !q.timerEnabled) {
                     if (badge) badge.classList.add('hidden');
                     return;
                 }
@@ -1634,6 +1702,18 @@
                     if (q.format === 'slider_steal') {
                         const winner = this.computeStealWinner(q);
                         if (winner) stealWinnerId = winner.id;
+                    } else if (q.format === 'speed_round') {
+                        const correctOpt = String((q.options || [])[Number(q.correctIndex) || 0] || '').trim().toLowerCase();
+                        const tiers = Array.isArray(q.speedPoints) && q.speedPoints.length ? q.speedPoints : [100, 75, 50, 25];
+                        const fallback = Number(q.speedFallback ?? 10);
+                        const correctPlayers = this.players
+                            .filter(p => p.answer !== null && p.answer !== undefined && String(p.answer).trim().toLowerCase() === correctOpt)
+                            .sort((a, b) => (a.answeredAt || 0) - (b.answeredAt || 0));
+                        correctPlayers.forEach((p, idx) => {
+                            const add = idx < tiers.length ? Number(tiers[idx]) : fallback;
+                            p.score = (Number(p.score) || 0) + add;
+                            awardedAny = true;
+                        });
                     } else if (q.format === 'order' && Array.isArray(q.orderItems) && q.orderItems.length) {
                         const expected = JSON.stringify(q.orderItems);
                         this.players.forEach(p => {
@@ -1659,7 +1739,7 @@
                             if (!hasAns) return;
                             const ansStr = String(p.answer).trim();
                             let ok = false;
-                            if (q.format === 'mc' || q.format === 'speed_round') {
+                            if (q.format === 'mc') {
                                 const correctOpt = String((q.options || [])[Number(q.correctIndex) || 0] || '').trim();
                                 ok = ansStr.toLowerCase() === correctOpt.toLowerCase();
                             } else if (q.format === 'slider') {
@@ -1747,11 +1827,22 @@
                         const isCorrect = this.answerRevealed && i === correctIdx;
                         return `<div class="p-4 rounded-2xl border-[3px] font-show text-2xl ${isCorrect ? 'bg-emerald-400 border-gray-900' : 'bg-yellow-300 border-gray-900'}">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</div>`;
                     }).join('')}</div>`;
+                } else if (q.format === 'order') {
+                    const items = Array.isArray(q.orderItems) ? q.orderItems : [];
+                    const displayItems = this.answerRevealed ? items : [...items].sort((a, b) => a.localeCompare(b));
+                    body.innerHTML = `
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            ${displayItems.map((item, i) => `
+                                <div class="p-4 rounded-2xl border-[3px] border-gray-900 shadow-[4px_4px_0_#111827] flex items-center gap-3 ${this.answerRevealed ? 'bg-emerald-300' : 'bg-yellow-200'}">
+                                    <span class="w-9 h-9 shrink-0 rounded-xl bg-white border-2 border-gray-900 font-num text-xl flex items-center justify-center">${this.answerRevealed ? (i + 1) : '?'}</span>
+                                    <span class="font-bold text-lg text-gray-900">${this.escapeHtml(item)}</span>
+                                </div>`).join('')}
+                        </div>`;
                 } else if (q.format === 'map_pin') {
                     body.innerHTML = `<div id="hg-reveal-map" class="w-full h-80 sm:h-96 rounded-2xl border-[3px] border-gray-900 bg-sky-100 overflow-hidden"></div>`;
                     setTimeout(() => this.initHostRevealMap(q), 80);
                 } else if (q.format === 'slider_steal') {
-                    body.innerHTML = `<div class="bg-rose-100 border-2 border-gray-900 text-rose-900 rounded-2xl p-4 font-bold">Steelronde (${q.stealMode === 'exact' ? 'exact goed' : 'dichtste bij'}): ${q.stealPoints ?? 50} ptn</div>`;
+                    body.innerHTML = `<div class="bg-rose-100 border-2 border-gray-900 text-rose-900 rounded-2xl p-4 font-bold">Steelronde (${q.stealMode === 'exact' ? 'exact goed' : 'dichtste bij'}): <span class="font-num">${q.stealPoints ?? 50}</span> ptn</div>`;
                 } else {
                     body.innerHTML = '';
                 }
@@ -1765,13 +1856,13 @@
                         <div class="border-2 border-gray-900 bg-white rounded-2xl p-3 space-y-2 shadow-[3px_3px_0_#111827]">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold truncate">${this.escapeHtml(p.name)}</span>
-                                <span class="font-show text-xl ${score < 0 ? 'text-rose-600' : 'text-emerald-700'}">${score}</span>
+                                <span class="font-num text-xl ${score < 0 ? 'text-rose-600' : 'text-emerald-700'}">${score}</span>
                             </div>
                             <div class="text-xs bg-gray-50 border-2 border-gray-900 rounded-lg px-2 py-1.5 font-bold truncate">${this.answerRevealed ? this.escapeHtml(ansText) : (hasAns ? 'Antwoord binnen' : 'Wachten...')}</div>
                             <div class="flex gap-2">
-                                <button onclick="app.adjustScore('${p.id}', -10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-rose-200 font-bold text-xs">-10</button>
-                                <button onclick="app.adjustScore('${p.id}', 10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-emerald-200 font-bold text-xs">+10</button>
-                                <button onclick="app.adjustScore('${p.id}', ${q.points || 100})" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-cyan-300 font-bold text-xs">+${q.points || 100}</button>
+                                <button onclick="app.adjustScore('${p.id}', -10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-rose-200 font-num text-xs">-10</button>
+                                <button onclick="app.adjustScore('${p.id}', 10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-emerald-200 font-num text-xs">+10</button>
+                                <button onclick="app.adjustScore('${p.id}', ${q.points || 100})" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-cyan-300 font-num text-xs">+${q.points || 100}</button>
                             </div>
                         </div>`;
                 }).join('');
@@ -1791,7 +1882,10 @@
                     question: this._lastPlayerQuestion || null,
                     revealed: this._lastPlayerRevealed || false,
                     players: this.players || [],
-                    lastAnswer: this._lastPlayerAnswer ?? null
+                    lastAnswer: this._lastPlayerAnswer ?? null,
+                    stealEligiblePlayerId: this._stealEligiblePlayerId || null,
+                    stealPointsForQuestion: this._stealPointsForQuestion || 0,
+                    stealSelectedVictimId: this._stealSelectedVictimId || null
                 });
                 try { sessionStorage.setItem('gameshow_player_state_' + this.roomCode, payload); } catch (e) {}
                 try { localStorage.setItem('gameshow_player_state_' + this.roomCode, payload); } catch (e) {}
@@ -1807,8 +1901,11 @@
                     this._lastPlayerQuestion = st.question;
                     this._lastPlayerRevealed = Boolean(st.revealed);
                     this._lastPlayerAnswer = st.lastAnswer ?? null;
+                    this._stealEligiblePlayerId = st.stealEligiblePlayerId || null;
+                    this._stealPointsForQuestion = Number(st.stealPointsForQuestion) || 0;
+                    this._stealSelectedVictimId = st.stealSelectedVictimId || null;
                     if (Array.isArray(st.players)) { this.players = st.players; this.renderLeaderboard(); }
-                    if (st.revealed) this.renderPlayerReveal(st.question);
+                    if (st.revealed) this.renderPlayerReveal(st.question, Boolean(this._stealSelectedVictimId));
                     else this.renderPlayerQuestion(st.question);
                     this.setPlayerConnectionStatus('Hersteld • opnieuw verbinden...', false);
                     return true;
@@ -1891,7 +1988,12 @@
                             conn.on('close', () => { this.playerConn = null; this._peerConnecting = false; });
                             conn.on('error', () => { this.playerConn = null; this._peerConnecting = false; });
                         };
-                        if (this.peer && !this.peer.destroyed && this.peer.open) { openConn(); return; }
+                        if (this.peer && !this.peer.destroyed) {
+                            if (this.peer.disconnected) {
+                                try { this.peer.reconnect(); } catch (e) {}
+                            }
+                            if (this.peer.open) { openConn(); return; }
+                        }
                         if (this.peer && !this.peer.destroyed) this.peer.destroy();
                         this.peer = new Peer(PEER_CONFIG);
                         this.peer.on('open', openConn);
@@ -1919,6 +2021,25 @@
 
             handlePlayerMessage(msg) {
                 if (!msg?.type) return;
+                if (msg.type === 'room_closed') {
+                    const oldCode = this.roomCode;
+                    try {
+                        sessionStorage.removeItem('gameshow_player_session');
+                        localStorage.removeItem('gameshow_player_session');
+                        if (oldCode) {
+                            sessionStorage.removeItem('gameshow_player_state_' + oldCode);
+                            localStorage.removeItem('gameshow_player_state_' + oldCode);
+                        }
+                        history.replaceState(null, '', window.location.href.split('?')[0]);
+                    } catch (e) {}
+                    clearInterval(this._joinRetryTimer);
+                    try { if (this.playerConn) this.playerConn.close(); } catch (e) {}
+                    this.playerConn = null;
+                    this.roomCode = null;
+                    this.showView('player-join');
+                    this.showNotice('De vorige lobby is beëindigd. Vul de nieuwe kamercode in.', true);
+                    return;
+                }
                 if (msg.type === 'steal_event') {
                     if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
                     this.showStealOverlay(msg.victimName, msg.points);
@@ -1962,6 +2083,10 @@
             },
 
             submitPlayerAnswer(val) {
+                if (this._playerTimedOut) {
+                    this.showNotice('Tijd is om!', true);
+                    return;
+                }
                 clearInterval(this._playerTimerInterval);
                 this._lastPlayerAnswer = val;
                 this.savePlayerState();
@@ -1976,9 +2101,16 @@
                     </div>`;
             },
 
+            submitMcOption(idx) {
+                const val = this._mcOptionMap[idx];
+                if (val === undefined) return;
+                this.submitPlayerAnswer(val);
+            },
+
             submitStealTarget(victimId) {
                 if (!victimId || this._stealSelectedVictimId) return;
                 this._stealSelectedVictimId = victimId;
+                this.savePlayerState();
                 const payload = {
                     type: 'steal_target',
                     playerId: this.playerId,
@@ -2065,12 +2197,12 @@
                     if (canSteal && targets.length) {
                         stealHtml = `
                             <div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[4px_4px_0_#111827]">
-                                <div class="font-show text-2xl text-rose-700">Jij zat het dichtste bij! Kies van wie je ${this._stealPointsForQuestion} punten steelt:</div>
+                                <div class="font-show text-2xl text-rose-700">Jij zat het dichtste bij! Kies van wie je <span class="font-num">${this._stealPointsForQuestion}</span> punten steelt:</div>
                                 <div class="grid gap-2">
                                     ${targets.map(t => `
                                         <button type="button" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex items-center justify-between">
                                             <span>${this.escapeHtml(t.name)}</span>
-                                            <span>${t.score || 0} ptn</span>
+                                            <span class="font-num">${t.score || 0} ptn</span>
                                         </button>`).join('')}
                                 </div>
                             </div>`;
@@ -2116,7 +2248,7 @@
                          ondrop="app.moveOrderItem(app._dragOrderIdx, ${idx})"
                          class="flex items-center justify-between gap-2 bg-yellow-100 border-2 border-gray-900 rounded-xl px-3.5 py-3 cursor-grab active:cursor-grabbing shadow-[2px_2px_0_#111827]">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-7 h-7 rounded-lg bg-white border-2 border-gray-900 font-show text-base flex items-center justify-center">${idx + 1}</span>
+                            <span class="w-7 h-7 rounded-lg bg-white border-2 border-gray-900 font-num text-base flex items-center justify-center">${idx + 1}</span>
                             <span class="font-bold truncate">${this.escapeHtml(item)}</span>
                         </div>
                         <div class="flex gap-1">
@@ -2126,10 +2258,25 @@
                     </div>`).join('');
             },
 
+            lockPlayerInputsOnTimeout() {
+                this._playerTimedOut = true;
+                const box = document.getElementById('pg-content');
+                if (!box) return;
+                box.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
+                if (!document.getElementById('pg-timeout-notice')) {
+                    const notice = document.createElement('div');
+                    notice.id = 'pg-timeout-notice';
+                    notice.className = 'bg-rose-100 border-2 border-gray-900 text-rose-900 rounded-xl px-4 py-2.5 font-bold text-center text-sm';
+                    notice.textContent = 'Tijd is om! Wachten op de onthulling...';
+                    box.prepend(notice);
+                }
+            },
+
             startPlayerTimer(q) {
                 clearInterval(this._playerTimerInterval);
+                this._playerTimedOut = false;
                 const badge = document.getElementById('pg-timer-badge');
-                if (!q || q.timerEnabled === false) {
+                if (!q || !q.timerEnabled) {
                     if (badge) badge.classList.add('hidden');
                     return;
                 }
@@ -2138,7 +2285,10 @@
                 this._playerTimerInterval = setInterval(() => {
                     this._playerTimeLeft--;
                     if (badge) badge.textContent = `${Math.max(0, this._playerTimeLeft)}s`;
-                    if (this._playerTimeLeft <= 0) clearInterval(this._playerTimerInterval);
+                    if (this._playerTimeLeft <= 0) {
+                        clearInterval(this._playerTimerInterval);
+                        this.lockPlayerInputsOnTimeout();
+                    }
                 }, 1000);
             },
 
@@ -2148,12 +2298,13 @@
                 const mediaHtml = this.renderMediaPlayerHtml(q);
                 let inputHtml = '';
                 if (q.format === 'mc' || q.format === 'speed_round') {
-                    inputHtml = `<div class="grid gap-3">${(q.options || []).map((o, i) => `<button onclick="app.submitPlayerAnswer('${this.escapeHtml(o).replace(/'/g, "\\'")}')" class="btn-3d btn-amber w-full py-4 px-4 text-left text-xl">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</button>`).join('')}</div>`;
+                    this._mcOptionMap = (q.options || []).map(o => String(o ?? ''));
+                    inputHtml = `<div class="grid gap-3">${this._mcOptionMap.map((o, i) => `<button onclick="app.submitMcOption(${i})" class="btn-3d btn-amber w-full py-4 px-4 text-left text-xl">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</button>`).join('')}</div>`;
                 } else if (q.format === 'slider' || q.format === 'slider_steal') {
                     const min = q.sliderMin ?? 0, max = q.sliderMax ?? 100, step = q.sliderStep ?? 1, mid = Math.round((min + max) / 2);
                     inputHtml = `
                         <div class="space-y-4">
-                            <div class="text-center font-show text-5xl text-orange-600" id="pg-sl-val">${mid}</div>
+                            <div class="text-center font-num text-5xl text-orange-600" id="pg-sl-val">${mid}</div>
                             <input id="pg-sl-input" type="range" min="${min}" max="${max}" step="${step}" value="${mid}" oninput="document.getElementById('pg-sl-val').textContent=this.value" class="w-full accent-orange-500">
                             <button onclick="app.submitPlayerAnswer(Number(document.getElementById('pg-sl-input').value))" class="btn-3d btn-teal w-full py-3 text-xl">Bevestig getal</button>
                         </div>`;
@@ -2174,7 +2325,7 @@
                     inputHtml = `
                         <div class="space-y-3">
                             <div id="player-map" class="w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100 overflow-hidden"></div>
-                            <div id="pg-map-coords" class="text-center text-xs font-bold text-gray-700">Nog geen speld geplaatst</div>
+                            <div id="pg-map-coords" class="text-center text-xs font-bold text-gray-700 font-num">Nog geen speld geplaatst</div>
                             <button id="pg-map-submit" onclick="app.submitPlayerMapPin()" disabled class="btn-3d btn-teal w-full py-3 text-xl opacity-50 cursor-not-allowed">Bevestig speld</button>
                         </div>`;
                 } else {
@@ -2186,7 +2337,7 @@
                 }
                 box.innerHTML = `<div class="space-y-4"><div class="text-xs font-bold uppercase text-amber-800">${this.escapeHtml(q.round || 'Vraag')}</div><h3 class="font-show text-3xl text-gray-900">${this.escapeHtml(q.text)}</h3>${mediaHtml}${inputHtml}</div>`;
                 if (q.format === 'order') this.renderOrderListDom();
-                if (q.format === 'map_pin') setTimeout(() => this.initPlayerMap(q), 80);
+                if (q.format === 'map_pin') setTimeout(() => this.initPlayerMap(), 80);
             },
 
             initPlayerMap() {
