@@ -93,7 +93,6 @@
         .phone-slide-4 { animation-delay: 9s; }
         .phone-slide-5 { animation-delay: 12s; }
 
-        /* Cartoon Samurai Bloedspetter + Slash */
         @keyframes slashStrike {
             0%   { opacity: 0; transform: scale(0.4) rotate(-22deg) translateX(-40px); }
             20%  { opacity: 1; transform: scale(1.15) rotate(-8deg) translateX(0); }
@@ -555,7 +554,6 @@
             _stealPointsForQuestion: 0,
             _stealSelectedVictimId: null,
             _pendingMediaUpload: null,
-            _roundDrafts: {},
             _playerOrderList: [],
             _dragOrderIdx: null,
             _hostTimerInterval: null,
@@ -955,13 +953,8 @@
                 if (round.format === 'mc' || round.format === 'speed_round') {
                     q.options = [0,1,2,3].map(i => (document.getElementById(`in-opt-${roundId}-${i}`)?.value || '').trim());
                     q.correctIndex = Number(document.getElementById(`in-cor-${roundId}`)?.value) || 0;
-                    if (round.format === 'mc') {
-                        q.mediaUrl = (document.getElementById(`in-vid-${roundId}`)?.value || '').trim();
-                    }
-                    if (round.format === 'speed_round') {
-                        q.speedPoints = [100, 75, 50, 25];
-                        q.speedFallback = 10;
-                    }
+                    if (round.format === 'mc') q.mediaUrl = (document.getElementById(`in-vid-${roundId}`)?.value || '').trim();
+                    if (round.format === 'speed_round') { q.speedPoints = [100, 75, 50, 25]; q.speedFallback = 10; }
                 } else if (round.format === 'slider' || round.format === 'slider_steal') {
                     q.sliderAnswer = Number(document.getElementById(`in-sl-ans-${roundId}`)?.value) || 50;
                     q.sliderMin = Number(document.getElementById(`in-sl-min-${roundId}`)?.value) || 0;
@@ -1486,17 +1479,18 @@
                     const quiz = this.getActiveQuiz();
                     const q = quiz?.questions?.[this.currentQuestionIndex];
                     const qKey = `${this.currentQuestionIndex}_${q?.id}`;
-                    if (this._stealUsedQuestions.has(qKey)) return;
+                    if (!q || this._stealUsedQuestions.has(qKey)) return;
                     const victim = this.players.find(x => x.id === msg.victimId);
-                    const thief = this.players.find(x => x.id === msg.playerId);
+                    const thief = this.players.find(x => x.id === msg.playerId) || this.players.find(x => x.name === msg.playerName);
                     if (!victim || !thief || victim.id === thief.id) return;
-                    const pts = Math.abs(Number(q?.stealPoints) || 50);
+                    const pts = Math.abs(Number(q.stealPoints) || 50);
                     victim.score = (Number(victim.score) || 0) - pts;
                     thief.score = (Number(thief.score) || 0) + pts;
                     this._stealUsedQuestions.add(qKey);
                     this.saveHostSession();
                     this.renderHostGame();
                     this.renderLeaderboard();
+                    this.broadcastToPlayers({ type: 'score_update', players: this.players });
                     this.triggerStealSplash(victim.name, pts);
                 }
             },
@@ -1559,10 +1553,7 @@
                     return;
                 }
                 this._hostTimeLeft = Math.max(5, Number(q.timerSec) || 30);
-                if (badge) {
-                    badge.textContent = `${this._hostTimeLeft}s`;
-                    badge.classList.remove('hidden');
-                }
+                if (badge) { badge.textContent = `${this._hostTimeLeft}s`; badge.classList.remove('hidden'); }
                 this._hostTimerInterval = setInterval(() => {
                     this._hostTimeLeft--;
                     if (badge) badge.textContent = `${Math.max(0, this._hostTimeLeft)}s`;
@@ -1988,9 +1979,15 @@
             submitStealTarget(victimId) {
                 if (!victimId || this._stealSelectedVictimId) return;
                 this._stealSelectedVictimId = victimId;
-                const payload = { type: 'steal_target', playerId: this.playerId, victimId };
+                const payload = {
+                    type: 'steal_target',
+                    playerId: this.playerId,
+                    playerName: this.playerName,
+                    victimId
+                };
                 if (this.channel) { try { this.channel.postMessage(payload); } catch (e) {} }
                 if (this.playerConn?.open) { try { this.playerConn.send(payload); } catch (e) {} }
+                this.renderPlayerReveal(this._lastPlayerQuestion, true);
                 this.showNotice('Steelactie verstuurd!');
             },
 
@@ -1998,30 +1995,106 @@
                 clearInterval(this._playerTimerInterval);
                 document.getElementById('pg-timer-badge')?.classList.add('hidden');
                 const box = document.getElementById('pg-content');
-                if (!box) return;
-                const myAns = this._lastPlayerAnswer;
-                const myAnsStr = myAns !== null && myAns !== undefined ? (Array.isArray(myAns) ? myAns.join(' → ') : String(myAns)) : 'Geen antwoord';
+                if (!box || !q) return;
+
+                const me = this.players.find(p => p.id === this.playerId);
+                const rawAns = (me && me.answer !== null && me.answer !== undefined) ? me.answer : this._lastPlayerAnswer;
+                const hasAns = rawAns !== null && rawAns !== undefined && String(rawAns).trim() !== '';
+                const myAnsStr = hasAns ? (Array.isArray(rawAns) ? rawAns.join(' → ') : String(rawAns).trim()) : 'Geen antwoord';
+
+                let correctText = 'Host beoordeelt';
+                let isCorrect = null;
+
+                if (q.format === 'mc' || q.format === 'speed_round') {
+                    const idx = Number(q.correctIndex) || 0;
+                    const opt = String((q.options || [])[idx] || '').trim();
+                    correctText = `${['A', 'B', 'C', 'D'][idx]}. ${opt}`;
+                    if (hasAns) isCorrect = myAnsStr.toLowerCase() === opt.toLowerCase();
+                } else if (q.format === 'slider' || q.format === 'slider_steal') {
+                    correctText = String(q.sliderAnswer ?? '');
+                    if (hasAns) isCorrect = Number(rawAns) === Number(q.sliderAnswer);
+                } else if (q.format === 'open') {
+                    correctText = q.correctAnswer ? String(q.correctAnswer).trim() : 'Host beoordeelt';
+                    if (hasAns && q.correctAnswer) {
+                        isCorrect = myAnsStr.toLowerCase() === String(q.correctAnswer).trim().toLowerCase();
+                    }
+                } else if (q.format === 'order') {
+                    const expected = Array.isArray(q.orderItems) ? q.orderItems : [];
+                    correctText = expected.length ? expected.map((x, i) => `${i + 1}. ${x}`).join(' → ') : 'Geen volgorde ingesteld';
+                    if (Array.isArray(rawAns) && expected.length) {
+                        isCorrect = JSON.stringify(rawAns) === JSON.stringify(expected);
+                    }
+                } else if (q.format === 'map_pin') {
+                    const tLat = Number(q.lat ?? 52.1326);
+                    const tLng = Number(q.lng ?? 5.2913);
+                    correctText = `Lat ${tLat}, Lng ${tLng}`;
+                    const coords = this.parseLatLng(myAnsStr);
+                    if (coords && q.mapMode !== 'closest') {
+                        isCorrect = this.haversineKm(coords.lat, coords.lng, tLat, tLng) <= Number(q.radiusKm ?? 25);
+                    }
+                }
+
+                let mcButtonsHtml = '';
+                if (q.format === 'mc' || q.format === 'speed_round') {
+                    const correctIdx = Number(q.correctIndex) || 0;
+                    const correctOpt = String((q.options || [])[correctIdx] || '').trim().toLowerCase();
+                    mcButtonsHtml = `
+                        <div class="grid gap-2">
+                            ${(q.options || []).map((o, i) => {
+                                const optStr = String(o || '').trim();
+                                const isRightOpt = i === correctIdx;
+                                const isPicked = hasAns && optStr.toLowerCase() === myAnsStr.toLowerCase();
+                                let cls = 'bg-white text-gray-900 border-gray-900 opacity-80';
+                                if (isRightOpt) cls = 'bg-emerald-300 text-gray-900 border-gray-900 shadow-[3px_3px_0_#111827]';
+                                else if (isPicked && optStr.toLowerCase() !== correctOpt) cls = 'bg-rose-500 text-white border-gray-900 shadow-[3px_3px_0_#111827]';
+                                return `<div class="p-3 rounded-xl border-2 font-show text-xl ${cls}">${['A', 'B', 'C', 'D'][i]}. ${this.escapeHtml(optStr)}</div>`;
+                            }).join('')}
+                        </div>`;
+                }
+
+                const answerCardCls = isCorrect === false
+                    ? 'bg-rose-500 border-gray-900 text-white'
+                    : (isCorrect === true ? 'bg-emerald-200 border-gray-900 text-emerald-950' : 'bg-white border-gray-900 text-gray-900');
+
+                const statusLabel = isCorrect === false ? 'FOUT' : (isCorrect === true ? 'GOED' : '');
 
                 let stealHtml = '';
-                if (q.format === 'slider_steal' && this._stealEligiblePlayerId === this.playerId && !stealUsed && !this._stealSelectedVictimId) {
+                if (q.format === 'slider_steal') {
+                    const canSteal = this._stealEligiblePlayerId === this.playerId && !stealUsed && !this._stealSelectedVictimId;
                     const targets = this.players.filter(p => p.id !== this.playerId);
-                    stealHtml = `
-                        <div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[4px_4px_0_#111827]">
-                            <div class="font-show text-2xl text-rose-700">Jij zat het dichtste bij! Kies van wie je ${this._stealPointsForQuestion} punten steelt:</div>
-                            <div class="grid gap-2">
-                                ${targets.map(t => `<button onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-2.5 px-4 text-lg flex justify-between"><span>${this.escapeHtml(t.name)}</span><span>${t.score || 0} ptn</span></button>`).join('')}
-                            </div>
-                        </div>`;
+                    if (canSteal && targets.length) {
+                        stealHtml = `
+                            <div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[4px_4px_0_#111827]">
+                                <div class="font-show text-2xl text-rose-700">Jij zat het dichtste bij! Kies van wie je ${this._stealPointsForQuestion} punten steelt:</div>
+                                <div class="grid gap-2">
+                                    ${targets.map(t => `
+                                        <button type="button" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex items-center justify-between">
+                                            <span>${this.escapeHtml(t.name)}</span>
+                                            <span>${t.score || 0} ptn</span>
+                                        </button>`).join('')}
+                                </div>
+                            </div>`;
+                    } else if (this._stealSelectedVictimId || stealUsed) {
+                        stealHtml = `<div class="bg-amber-100 border-2 border-gray-900 rounded-2xl p-3 font-bold text-center text-amber-950">Steelactie is uitgevoerd!</div>`;
+                    }
                 }
 
                 box.innerHTML = `
                     <div class="space-y-4">
                         <div class="text-xs font-bold uppercase text-amber-800">${this.escapeHtml(q.round || 'Vraag')}</div>
                         <h3 class="font-show text-3xl text-gray-900">${this.escapeHtml(q.text)}</h3>
-                        <div class="bg-white border-4 border-gray-900 rounded-2xl p-4 shadow-[4px_4px_0_#111827]">
-                            <div class="text-xs font-bold uppercase text-gray-600">Jouw antwoord</div>
+                        <div class="bg-emerald-100 border-4 border-gray-900 rounded-2xl p-4 shadow-[4px_4px_0_#111827]">
+                            <div class="text-xs font-bold uppercase text-emerald-900">Juiste antwoord</div>
+                            <div class="font-show text-3xl text-emerald-950 mt-1">${this.escapeHtml(correctText)}</div>
+                        </div>
+                        <div class="border-4 rounded-2xl p-4 shadow-[4px_4px_0_#111827] ${answerCardCls}">
+                            <div class="flex items-center justify-between text-xs font-bold uppercase">
+                                <span>Jouw antwoord</span>
+                                ${statusLabel ? `<span class="px-2 py-0.5 rounded-full bg-gray-900 text-white">${statusLabel}</span>` : ''}
+                            </div>
                             <div class="font-show text-2xl mt-1">${this.escapeHtml(myAnsStr)}</div>
                         </div>
+                        ${mcButtonsHtml}
                         ${stealHtml}
                     </div>`;
             },
