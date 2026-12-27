@@ -67,17 +67,22 @@
         .btn-green   { background: #4ade80; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .leaflet-control-zoom { display: none !important; }
 
-        .color-swatch {
-            transition: transform 0.1s ease;
+        .comic-name-tag {
+            display: inline-block;
+            background: #fde047;
+            color: #111827;
+            border: 2.5px solid #111827;
+            box-shadow: 3px 3px 0 #111827;
+            transform: rotate(-2deg) skewX(-8deg);
+            border-radius: 0.35rem;
+            padding: 0.12rem 0.65rem;
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.05em;
+            line-height: 1.1;
         }
-        .color-swatch.selected {
-            transform: scale(1.14);
-            box-shadow: 0 0 0 3px #111827, 0 0 0 6px #fde047;
-        }
-        .color-swatch:disabled {
-            opacity: 0.28;
-            cursor: not-allowed;
-            transform: none !important;
+        .comic-name-tag > span {
+            display: inline-block;
+            transform: skewX(8deg);
         }
 
         @keyframes scanFormats {
@@ -151,9 +156,9 @@
 
     <!-- Header -->
     <header class="sticky top-0 z-30 bg-yellow-300/95 backdrop-blur-md border-b-4 border-gray-900 px-3 sm:px-4 py-2.5 sm:py-3">
-        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <button onclick="app.showView('home')" class="flex items-center gap-2 text-left group">
-                <svg viewBox="0 0 76 68" class="w-12 h-11 sm:w-14 sm:h-12 shrink-0 group-hover:rotate-6 transition" xmlns="http://www.w3.org/2000/svg" aria-label="1-2-3 Podium Logo">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+            <button onclick="app.showView('home')" class="flex items-center gap-2 text-left group self-start">
+                <svg viewBox="0 0 76 68" class="w-11 h-10 sm:w-14 sm:h-12 shrink-0 group-hover:rotate-6 transition" xmlns="http://www.w3.org/2000/svg" aria-label="1-2-3 Podium Logo">
                     <rect x="10" y="38" width="18" height="24" rx="2" fill="#111827"/>
                     <rect x="30" y="24" width="18" height="38" rx="2" fill="#111827"/>
                     <rect x="50" y="42" width="18" height="20" rx="2" fill="#111827"/>
@@ -173,19 +178,25 @@
                     <div class="text-[10px] sm:text-[11px] font-bold text-gray-800 uppercase tracking-wider">Live Quiz Studio</div>
                 </div>
             </button>
-            <div class="flex items-center gap-1.5 sm:gap-2">
-                <button onclick="app.showView('home')" class="btn-3d btn-amber px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Home</span></button>
-                <button onclick="app.showView('dashboard')" class="btn-3d btn-violet px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base">Host Dashboard</button>
-                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base items-center gap-1.5">
+            <div class="flex items-stretch gap-1.5 sm:gap-2 w-full sm:w-auto">
+                <button onclick="app.showView('home')" class="btn-3d btn-amber flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-house"></i> <span>Home</span>
+                </button>
+                <button onclick="app.showView('dashboard')" class="btn-3d btn-violet flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base flex items-center justify-center whitespace-nowrap">
+                    Host Dashboard
+                </button>
+                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base items-center justify-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-play"></i> <span>Hervat Live</span>
                 </button>
-                <button onclick="app.showView('player-join')" class="btn-3d btn-teal px-2.5 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base">Deelnemen</button>
+                <button onclick="app.showView('player-join')" class="btn-3d btn-teal flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base flex items-center justify-center whitespace-nowrap">
+                    Deelnemen
+                </button>
             </div>
         </div>
     </header>
 
     <!-- Inklapbare Live Tussenstand -->
-    <aside id="leaderboard-drawer" class="hidden fixed top-20 right-0 z-40 flex items-start transition-transform duration-300 translate-x-[calc(100%-3.25rem)]">
+    <aside id="leaderboard-drawer" class="hidden fixed top-32 sm:top-24 right-0 z-40 flex items-start transition-transform duration-300 translate-x-[calc(100%-3.25rem)]">
         <button onclick="app.toggleLeaderboard()" id="leaderboard-tab" class="bg-yellow-300 text-gray-900 font-show px-2.5 py-4 rounded-l-2xl border-2 border-r-0 border-gray-900 shadow-[-3px_3px_0_#111827] flex flex-col items-center gap-1">
             <span class="text-lg"><i class="fa-solid fa-trophy"></i></span>
             <span class="text-sm tracking-wider uppercase" style="writing-mode: vertical-rl;">Stand</span>
@@ -503,10 +514,6 @@
                     <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-1">Jouw naam / Teamnaam</label>
                     <input id="join-name" type="text" placeholder="Bijv. Team Bliksem" class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 text-center font-bold">
                 </div>
-                <div>
-                    <label class="block text-left text-xs font-bold uppercase text-gray-700 mb-2">Kies jouw kleur</label>
-                    <div id="join-color-picker" class="flex flex-wrap justify-center gap-2.5"></div>
-                </div>
                 <button onclick="app.joinAsPlayer()" class="btn-3d btn-teal w-full py-4 text-2xl">Deelnemen</button>
             </div>
         </section>
@@ -517,8 +524,7 @@
                 <div class="flex items-center justify-between gap-2">
                     <span id="pg-room-badge" class="bg-cyan-200 border-2 border-gray-900 text-gray-900 font-num text-xs px-3 py-1 rounded-full">Kamer</span>
                     <span id="pg-timer-badge" class="hidden bg-orange-300 border-2 border-gray-900 text-gray-900 font-num text-lg px-3 py-0.5 rounded-full">30s</span>
-                    <span id="pg-player-badge" class="font-show text-orange-600 text-xl flex items-center gap-1.5">
-                        <span id="pg-player-color-dot" class="inline-block w-3.5 h-3.5 rounded-full border-2 border-gray-900"></span>
+                    <span id="pg-player-badge" class="comic-name-tag text-lg">
                         <span id="pg-player-name-text">Speler</span>
                     </span>
                 </div>
@@ -548,7 +554,7 @@
             { hex: '#22d3ee', text: '#111827', name: 'Cyaan' },
             { hex: '#4ade80', text: '#111827', name: 'Groen' },
             { hex: '#a3e635', text: '#111827', name: 'Limoen' },
-            { hex: '#ef4444', text: '#ffffff', name: 'Rood' }
+            { hex: '#fecdd3', text: '#111827', name: 'Zachtroze' }
         ];
         const PEER_CONFIG = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
 
@@ -556,7 +562,6 @@
             quizzes: [], activeQuizId: null, editingQuestionId: null, currentView: 'home',
             roomCode: null, players: [], currentQuestionIndex: 0, liveStarted: false,
             channel: null, peer: null, peerConns: [], playerConn: null, playerId: null, playerName: null, playerColor: PLAYER_COLORS[0].hex,
-            selectedJoinColor: PLAYER_COLORS[0].hex,
             _answerSeqCounter: 0,
             _lastRenderedQKey: null, _lastPlayerQuestion: null, _lastPlayerRevealed: false, _lastPlayerAnswer: null,
             _mcOptionMap: [], _prefixUploads: {}, _prefixMaps: {},
@@ -581,15 +586,14 @@
                 this.activeQuizId = this.quizzes[0].id;
                 this.loadSavedHostSession();
                 this.populateFormatSelects();
-                this.renderJoinColorPicker();
                 this.renderDashboard();
                 this.updateResumeUI();
 
                 const params = new URLSearchParams(window.location.search);
-                const urlCode = params.get('code'), urlPid = params.get('pid'), urlName = params.get('name'), urlColor = params.get('color');
+                const urlCode = params.get('code'), urlPid = params.get('pid'), urlName = params.get('name');
                 const saved = this.getSavedPlayerSession();
-                if (urlCode && urlPid && urlName) this.rejoinAsPlayer(urlCode, urlPid, urlName, urlColor || saved?.color || PLAYER_COLORS[0].hex);
-                else if (saved && saved.code && saved.playerId && !this.roomCode) this.rejoinAsPlayer(saved.code, saved.playerId, saved.name, saved.color || PLAYER_COLORS[0].hex);
+                if (urlCode && urlPid && urlName) this.rejoinAsPlayer(urlCode, urlPid, urlName, saved?.color || null);
+                else if (saved && saved.code && saved.playerId && !this.roomCode) this.rejoinAsPlayer(saved.code, saved.playerId, saved.name, saved.color || null);
                 else if (urlCode) { document.getElementById('join-code').value = urlCode; this.showView('player-join'); }
                 else this.showView('home');
 
@@ -620,72 +624,15 @@
                 return PLAYER_COLORS[fallbackIdx % PLAYER_COLORS.length].hex;
             },
 
-            getTakenColors(excludePlayerId = null) {
-                return new Set(
+            pickNextUniqueColor(excludePlayerId = null, preferredIdx = 0) {
+                const taken = new Set(
                     (this.players || [])
                         .filter(p => p.id !== excludePlayerId && p.color)
                         .map(p => String(p.color).toLowerCase())
                 );
-            },
-
-            renderColorSwatches(containerId, selectedHex, onClickFnName, excludePlayerId = null) {
-                const box = document.getElementById(containerId);
-                if (!box) return;
-                const taken = this.getTakenColors(excludePlayerId);
-                box.innerHTML = PLAYER_COLORS.map(c => {
-                    const hexLower = c.hex.toLowerCase();
-                    const isSel = hexLower === String(selectedHex || '').toLowerCase();
-                    const isTaken = taken.has(hexLower) && !isSel;
-                    return `
-                        <button type="button"
-                                ${isTaken ? 'disabled title="Al gekozen"' : `onclick="app.${onClickFnName}('${c.hex}')" title="${c.name}"`}
-                                aria-label="${c.name}"
-                                class="color-swatch relative w-9 h-9 rounded-full border-2 border-gray-900 flex items-center justify-center ${isSel ? 'selected' : ''}"
-                                style="background:${c.hex};">
-                            ${isTaken ? '<i class="fa-solid fa-lock text-[10px] text-gray-900"></i>' : ''}
-                        </button>`;
-                }).join('');
-            },
-
-            renderJoinColorPicker() {
-                this.renderColorSwatches('join-color-picker', this.selectedJoinColor, 'selectJoinColor', null);
-            },
-
-            renderLobbyColorPicker() {
-                this.renderColorSwatches('lobby-color-picker', this.playerColor, 'changeLobbyColor', this.playerId);
-            },
-
-            selectJoinColor(hex) {
-                this.selectedJoinColor = hex;
-                this.renderJoinColorPicker();
-            },
-
-            changeLobbyColor(hex) {
-                const taken = this.getTakenColors(this.playerId);
-                if (taken.has(String(hex).toLowerCase())) {
-                    this.showNotice('Deze kleur is al gekozen door een andere speler.', true);
-                    return;
-                }
-                this.playerColor = hex;
-                const dotEl = document.getElementById('pg-player-color-dot');
-                if (dotEl) dotEl.style.background = hex;
-
-                const existing = this.getSavedPlayerSession();
-                if (existing) {
-                    existing.color = hex;
-                    const raw = JSON.stringify(existing);
-                    try { sessionStorage.setItem('gameshow_player_session', raw); localStorage.setItem('gameshow_player_session', raw); } catch (e) {}
-                }
-                try {
-                    const u = new URL(window.location.href);
-                    u.searchParams.set('color', hex);
-                    history.replaceState(null, '', u.toString());
-                } catch (e) {}
-
-                this.renderLobbyColorPicker();
-                const payload = { type: 'change_color', playerId: this.playerId, color: hex };
-                try { this.channel?.postMessage(payload); } catch (e) {}
-                if (this.playerConn?.open) { try { this.playerConn.send(payload); } catch (e) {} }
+                const free = PLAYER_COLORS.find(c => !taken.has(c.hex.toLowerCase()));
+                if (free) return free.hex;
+                return PLAYER_COLORS[preferredIdx % PLAYER_COLORS.length].hex;
             },
 
             saveQuizzes() {
@@ -840,7 +787,6 @@
                 }
                 if (view === 'dashboard') this.renderDashboard();
                 if (view === 'host-game') this.renderHostGame();
-                if (view === 'player-join') this.renderJoinColorPicker();
                 this.updateResumeUI();
             },
 
@@ -860,8 +806,8 @@
                     const fg = this.getTextColorForBg(bg);
                     return `
                         <div class="flex items-center justify-between border-2 border-gray-900 rounded-xl px-3 py-2 shadow-[2px_2px_0_#111827]" style="background:${bg};color:${fg};">
-                            <span class="font-bold truncate"><span class="font-num mr-1">${i + 1}.</span>${this.escapeHtml(p.name)}</span>
-                            <span class="font-num text-xl bg-white text-gray-900 px-2 py-0.5 rounded-lg border-2 border-gray-900">${p.score || 0}</span>
+                            <span class="comic-name-tag text-base truncate"><span>${i + 1}. ${this.escapeHtml(p.name)}</span></span>
+                            <span class="font-num text-xl bg-white text-gray-900 px-2 py-0.5 rounded-lg border-2 border-gray-900 shrink-0">${p.score || 0}</span>
                         </div>`;
                 }).join('');
             },
@@ -1263,33 +1209,19 @@
                 if (msg.type === 'join') {
                     const pid = msg.playerId || ('p_' + Date.now());
                     let p = this.players.find(x => x.id === pid);
-                    const taken = this.getTakenColors(pid);
-                    const reqColor = (msg.color && /^#[0-9a-fA-F]{6}$/.test(msg.color)) ? msg.color : null;
-                    const freeFallback = (PLAYER_COLORS.find(c => !taken.has(c.hex.toLowerCase())) || PLAYER_COLORS[this.players.length % PLAYER_COLORS.length]).hex;
-                    const assignedColor = (reqColor && !taken.has(reqColor.toLowerCase())) ? reqColor : freeFallback;
+                    const assignedColor = p?.color || this.pickNextUniqueColor(pid, this.players.length);
                     if (!p) {
                         p = { id: pid, name: (msg.name || 'Speler').trim(), color: assignedColor, score: 0, answer: null, answeredAt: 0, answerSeq: 0 };
                         this.players.push(p);
                     } else {
                         p.name = (msg.name || p.name).trim();
-                        if (reqColor && !taken.has(reqColor.toLowerCase())) p.color = reqColor;
+                        if (!p.color) p.color = assignedColor;
                     }
                     this.saveHostSession(); this.renderLobbyPlayers(); this.renderLeaderboard();
                     const ack = { type: 'joined_ack', playerId: p.id, color: p.color, players: this.players, started: this.liveStarted };
                     if (sourceConn?.open) { try { sourceConn.send(ack); } catch (e) {} }
                     if (this.channel) { try { this.channel.postMessage(ack); } catch (e) {} }
                     if (this.liveStarted) this.sendCurrentQuestionTo(sourceConn);
-                } else if (msg.type === 'change_color') {
-                    const p = this.players.find(x => x.id === msg.playerId);
-                    if (!p || !msg.color || !/^#[0-9a-fA-F]{6}$/.test(msg.color)) return;
-                    const taken = this.getTakenColors(p.id);
-                    if (taken.has(msg.color.toLowerCase())) {
-                        this.broadcastToPlayers({ type: 'score_update', players: this.players });
-                        return;
-                    }
-                    p.color = msg.color;
-                    this.saveHostSession(); this.renderLobbyPlayers(); this.renderLeaderboard();
-                    this.broadcastToPlayers({ type: 'score_update', players: this.players });
                 } else if (msg.type === 'request_sync') {
                     if (this.liveStarted) this.sendCurrentQuestionTo(sourceConn);
                 } else if (msg.type === 'answer') {
@@ -1316,7 +1248,7 @@
                 document.getElementById('lobby-player-count').textContent = this.players.length;
                 document.getElementById('lobby-players-list').innerHTML = this.players.map((p, i) => {
                     const c = this.getPlayerColor(p, i);
-                    return `<div class="flex items-center justify-between bg-white border-2 border-gray-900 rounded-xl px-4 py-2.5 shadow-[2px_2px_0_#111827]"><div class="flex items-center gap-2.5 min-w-0"><span class="w-4 h-4 rounded-full border-2 border-gray-900 shrink-0" style="background:${c};"></span><span class="font-bold truncate">${this.escapeHtml(p.name)}</span></div><button onclick="app.removePlayer('${p.id}')" class="w-7 h-7 rounded-full border-2 border-gray-900 bg-rose-200 font-bold shrink-0">×</button></div>`;
+                    return `<div class="flex items-center justify-between border-2 border-gray-900 rounded-xl px-4 py-2.5 shadow-[2px_2px_0_#111827]" style="background:${c};"><span class="comic-name-tag text-base truncate"><span>${this.escapeHtml(p.name)}</span></span><button onclick="app.removePlayer('${p.id}')" class="w-7 h-7 rounded-full border-2 border-gray-900 bg-white font-bold shrink-0">×</button></div>`;
                 }).join('');
             },
             broadcastToPlayers(payload) {
@@ -1458,7 +1390,19 @@
 
                 document.getElementById('hg-answers-list').innerHTML = this.players.map((p, i) => {
                     const c = this.getPlayerColor(p, i);
-                    return `<div class="border-2 border-gray-900 bg-white rounded-2xl p-3 space-y-2 shadow-[3px_3px_0_#111827]"><div class="flex justify-between items-center gap-2"><span class="flex items-center gap-2 min-w-0"><span class="w-4 h-4 rounded-full border-2 border-gray-900 shrink-0" style="background:${c};"></span><span class="font-bold truncate">${this.escapeHtml(p.name)}</span></span><span class="font-num text-xl">${p.score||0}</span></div><div class="text-xs font-bold truncate">${this.answerRevealed ? this.escapeHtml(Array.isArray(p.answer)?p.answer.join(' → '):String(p.answer??'Geen antwoord')) : (p.answer!==null?'Antwoord binnen':'Wachten...')}</div><div class="flex gap-2"><button onclick="app.adjustScore('${p.id}',-10)" class="flex-1 py-1 rounded border-2 border-gray-900 bg-rose-200 font-num text-xs">-10</button><button onclick="app.adjustScore('${p.id}',10)" class="flex-1 py-1 rounded border-2 border-gray-900 bg-emerald-200 font-num text-xs">+10</button><button onclick="app.adjustScore('${p.id}',${q.points||100})" class="flex-1 py-1 rounded border-2 border-gray-900 bg-cyan-300 font-num text-xs">+${q.points||100}</button></div></div>`;
+                    return `
+                        <div class="border-[3px] border-gray-900 rounded-2xl p-3.5 space-y-2.5 shadow-[4px_4px_0_#111827]" style="background:${c};">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="comic-name-tag text-lg truncate"><span>${this.escapeHtml(p.name)}</span></span>
+                                <span class="font-num text-xl bg-white text-gray-900 px-2.5 py-0.5 rounded-lg border-2 border-gray-900 shrink-0">${p.score||0}</span>
+                            </div>
+                            <div class="text-xs font-bold bg-white/90 border-2 border-gray-900 rounded-lg px-2.5 py-1.5 truncate">${this.answerRevealed ? this.escapeHtml(Array.isArray(p.answer)?p.answer.join(' → '):String(p.answer??'Geen antwoord')) : (p.answer!==null?'Antwoord binnen':'Wachten...')}</div>
+                            <div class="flex gap-2">
+                                <button onclick="app.adjustScore('${p.id}',-10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-rose-200 font-num text-xs">-10</button>
+                                <button onclick="app.adjustScore('${p.id}',10)" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-emerald-200 font-num text-xs">+10</button>
+                                <button onclick="app.adjustScore('${p.id}',${q.points||100})" class="flex-1 py-1 rounded-lg border-2 border-gray-900 bg-cyan-300 font-num text-xs">+${q.points||100}</button>
+                            </div>
+                        </div>`;
                 }).join('');
             },
 
@@ -1505,26 +1449,28 @@
             joinAsPlayer() {
                 const code = (document.getElementById('join-code')?.value || '').replace(/\D/g, '').trim();
                 const name = (document.getElementById('join-name')?.value || '').trim();
-                const color = this.selectedJoinColor || PLAYER_COLORS[0].hex;
                 if (!code || !name) return;
                 const existing = this.getSavedPlayerSession();
                 const pid = (existing?.code === code && existing?.playerId) ? existing.playerId : ('p_' + Date.now());
+                const color = (existing?.code === code && existing?.color) ? existing.color : PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)].hex;
                 const raw = JSON.stringify({ code, playerId: pid, name, color });
                 try { sessionStorage.setItem('gameshow_player_session', raw); localStorage.setItem('gameshow_player_session', raw); } catch (e) {}
                 try {
                     const u = new URL(window.location.href);
-                    u.searchParams.set('code', code); u.searchParams.set('pid', pid); u.searchParams.set('name', name); u.searchParams.set('color', color);
+                    u.searchParams.set('code', code); u.searchParams.set('pid', pid); u.searchParams.set('name', name);
                     history.replaceState(null, '', u.toString());
                 } catch (e) {}
                 this.rejoinAsPlayer(code, pid, name, color);
             },
-            rejoinAsPlayer(code, pid, name, color = PLAYER_COLORS[0].hex) {
-                this.roomCode = code; this.playerId = pid; this.playerName = name; this.playerColor = color; this._lastRenderedQKey = null;
+            rejoinAsPlayer(code, pid, name, color = null) {
+                this.roomCode = code; this.playerId = pid; this.playerName = name;
+                this.playerColor = color || this.playerColor || PLAYER_COLORS[0].hex;
+                this._lastRenderedQKey = null;
                 document.getElementById('pg-room-badge').textContent = 'Kamer ' + code;
                 const nameEl = document.getElementById('pg-player-name-text');
-                const dotEl = document.getElementById('pg-player-color-dot');
+                const badgeEl = document.getElementById('pg-player-badge');
                 if (nameEl) nameEl.textContent = name;
-                if (dotEl) dotEl.style.background = color;
+                if (badgeEl) badgeEl.style.background = this.playerColor;
                 this.showView('player-game');
                 if (!this.restorePlayerState(code)) {
                     document.getElementById('pg-content').innerHTML = `
@@ -1535,10 +1481,6 @@
                                     <i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Verbinden met de lobby...
                                 </span>
                             </div>
-                            <div class="bg-white/80 border-2 border-gray-900 rounded-2xl p-3 space-y-2">
-                                <div class="text-xs font-bold uppercase text-gray-700">Kies of wissel jouw kleur</div>
-                                <div id="lobby-color-picker" class="flex flex-wrap justify-center gap-2"></div>
-                            </div>
                             <div class="relative mx-auto w-[224px] h-24 flex items-center justify-between px-2 pt-2">
                                 <div class="w-11 h-11 rounded-2xl bg-amber-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></div>
                                 <div class="w-11 h-11 rounded-2xl bg-cyan-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-sliders"></i></div>
@@ -1547,9 +1489,8 @@
                                 <div class="animate-scan-formats pointer-events-none absolute left-0 top-3 text-4xl text-orange-600"><i class="fa-solid fa-magnifying-glass"></i></div>
                             </div>
                         </div>`;
-                    this.renderLobbyColorPicker();
                 }
-                const joinMsg = { type: 'join', playerId: pid, name, color };
+                const joinMsg = { type: 'join', playerId: pid, name, color: this.playerColor };
                 try { this.channel?.close(); this.channel = new BroadcastChannel('gameshow_' + code); this.channel.onmessage = e => this.handlePlayerMessage(e.data); this.channel.postMessage(joinMsg); } catch (e) {}
                 if (typeof Peer !== 'undefined') {
                     try {
@@ -1587,24 +1528,24 @@
                     this.roomCode = null; this.showView('player-join'); this.showNotice('Lobby beëindigd.', true); return;
                 }
                 if (msg.type === 'steal_event') {
-                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.renderLobbyColorPicker(); this.savePlayerState(); }
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
                     this.playStealSequence(msg.victimId, msg.victimName, msg.points);
                     return;
                 }
                 if (msg.type === 'joined_ack' && msg.playerId === this.playerId) {
                     if (msg.color) {
                         this.playerColor = msg.color;
-                        const dotEl = document.getElementById('pg-player-color-dot');
-                        if (dotEl) dotEl.style.background = msg.color;
+                        const badgeEl = document.getElementById('pg-player-badge');
+                        if (badgeEl) badgeEl.style.background = msg.color;
+                        const existing = this.getSavedPlayerSession();
+                        if (existing) {
+                            existing.color = msg.color;
+                            const raw = JSON.stringify(existing);
+                            try { sessionStorage.setItem('gameshow_player_session', raw); localStorage.setItem('gameshow_player_session', raw); } catch (e) {}
+                        }
                     }
                     this.setPlayerConnectionStatus('Verbonden met de lobby!', true);
-                    if (Array.isArray(msg.players)) {
-                        this.players = msg.players;
-                        this.renderLeaderboard();
-                        this.renderLobbyColorPicker();
-                        this.renderJoinColorPicker();
-                        this.savePlayerState();
-                    }
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
                     if (msg.started) this.sendPlayerSync();
                 }
                 else if (msg.type === 'score_update' && Array.isArray(msg.players)) {
@@ -1612,12 +1553,10 @@
                     const me = this.players.find(p => p.id === this.playerId);
                     if (me?.color) {
                         this.playerColor = me.color;
-                        const dotEl = document.getElementById('pg-player-color-dot');
-                        if (dotEl) dotEl.style.background = me.color;
+                        const badgeEl = document.getElementById('pg-player-badge');
+                        if (badgeEl) badgeEl.style.background = me.color;
                     }
                     this.renderLeaderboard();
-                    this.renderLobbyColorPicker();
-                    this.renderJoinColorPicker();
                     this.savePlayerState();
                 }
                 else if (msg.type === 'reveal_update' && msg.question) {
@@ -1706,7 +1645,7 @@
                     if (canSteal && targets.length) {
                         stealHtml = `<div class="bg-rose-100 border-4 border-gray-900 rounded-2xl p-4 space-y-3"><div class="font-show text-2xl text-rose-700">Jij mag stelen! Kies een tegenstander (-${this._stealPointsForQuestion} ptn):</div>${targets.map((t, idx) => {
                             const c = this.getPlayerColor(t, idx);
-                            return `<button id="steal-btn-${t.id}" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex justify-between items-center gap-2"><span class="flex items-center gap-2 min-w-0"><span class="w-4 h-4 rounded-full border-2 border-gray-900 shrink-0" style="background:${c};"></span><span class="truncate">${this.escapeHtml(t.name)}</span></span><span class="font-num shrink-0">${t.score||0} ptn</span></button>`;
+                            return `<button id="steal-btn-${t.id}" onclick="app.submitStealTarget('${t.id}')" class="btn-3d btn-danger w-full py-3 px-4 text-lg flex justify-between items-center gap-2"><span class="comic-name-tag text-base truncate" style="background:${c};"><span>${this.escapeHtml(t.name)}</span></span><span class="font-num shrink-0">${t.score||0} ptn</span></button>`;
                         }).join('')}</div>`;
                     } else if (canSteal && !targets.length) {
                         stealHtml = `<div class="bg-amber-100 border-2 border-gray-900 rounded-xl p-3 font-bold text-center">Jij mag stelen! Spelerslijst laden... <button onclick="app.sendPlayerSync()" class="underline ml-1">Ververs</button></div>`;
