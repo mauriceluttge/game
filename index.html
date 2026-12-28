@@ -66,6 +66,12 @@
         .btn-red     { background: #ef4444; color: #fff;    box-shadow: 4px 4px 0 var(--ink); }
         .btn-green   { background: #4ade80; color: #111827; box-shadow: 4px 4px 0 var(--ink); }
         .leaflet-control-zoom { display: none !important; }
+        .leaflet-container {
+            position: relative !important;
+            z-index: 0 !important;
+            isolation: isolate;
+            overflow: hidden !important;
+        }
 
         .comic-name-tag {
             display: inline-block;
@@ -158,9 +164,9 @@
     <header class="sticky top-0 z-30 bg-yellow-300/95 backdrop-blur-md border-b-4 border-gray-900 px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <button onclick="app.showView('home')" class="flex items-center justify-center sm:justify-start text-left group mx-auto sm:mx-0 sm:self-center h-14 sm:h-14 w-auto max-w-[260px] sm:max-w-[280px] shrink-0">
-               <img src="BA2.png"
-     alt="best awnser"
-     class="h-12 sm:h-14 w-auto max-w-[260px] object-contain object-center group-hover:scale-[1.03] transition">
+                <img src="BA2.png"
+                     alt="best awnser"
+                     class="h-12 sm:h-14 w-auto max-w-[260px] object-contain object-center group-hover:scale-[1.03] transition">
             </button>
             <div id="header-nav-grid" class="grid grid-cols-3 gap-1.5 sm:flex sm:items-stretch sm:gap-2 w-full sm:w-auto">
                 <button onclick="app.showView('home')" class="btn-3d btn-amber sm:w-40 h-10 sm:h-11 px-1.5 sm:px-2 text-[13px] sm:text-base flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
@@ -601,6 +607,43 @@
                 });
             },
 
+            parseTimeToSec(val) {
+                if (val === null || val === undefined || val === '') return null;
+                if (typeof val === 'number') return Number.isFinite(val) && val >= 0 ? Math.floor(val) : null;
+                const str = String(val).trim();
+                if (/^\d+$/.test(str)) return Number(str);
+                const parts = str.split(':').map(Number);
+                if (parts.some(n => !Number.isFinite(n) || n < 0)) return null;
+                if (parts.length === 2) return parts[0] * 60 + parts[1];
+                if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                return null;
+            },
+
+            parseYouTubeInfo(url) {
+                const raw = String(url || '').trim();
+                if (!raw) return null;
+                let parsed;
+                try {
+                    parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
+                } catch (e) {
+                    return null;
+                }
+                const host = parsed.hostname.replace(/^www\.|^m\./i, '').toLowerCase();
+                let videoId = '';
+                if (host === 'youtu.be') {
+                    videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+                } else if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+                    const parts = parsed.pathname.split('/').filter(Boolean);
+                    if (parts[0] === 'watch') videoId = parsed.searchParams.get('v') || '';
+                    else if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) videoId = parts[1] || '';
+                }
+                videoId = videoId.replace(/[^A-Za-z0-9_-]/g, '');
+                if (videoId.length < 6) return null;
+                const tParam = parsed.searchParams.get('start') || parsed.searchParams.get('t') || '';
+                const urlStart = this.parseTimeToSec(tParam.replace(/s$/i, ''));
+                return { videoId, urlStart };
+            },
+
             getTextColorForBg(hex) {
                 const match = PLAYER_COLORS.find(c => c.hex.toLowerCase() === String(hex || '').toLowerCase());
                 return match ? match.text : '#111827';
@@ -872,8 +915,18 @@
             getFormatFieldsHtml(prefix, fmt, q = null, roundDefaults = null) {
                 const mediaBlock = `
                     <div class="bg-indigo-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
-                        <label class="block text-xs font-bold uppercase text-indigo-900">Video (optioneel)</label>
-                        <input id="${prefix}-vid" type="text" value="${this.escapeHtml(q?.mediaUrl || '')}" placeholder="Videolink (YouTube of .mp4)" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                        <label class="block text-xs font-bold uppercase text-indigo-900">Video &amp; sectie (optioneel)</label>
+                        <input id="${prefix}-vid" type="text" value="${this.escapeHtml(q?.mediaUrl || '')}" placeholder="YouTube-link (watch, shorts, live, youtu.be) of .mp4" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
+                        <div class="grid grid-cols-2 gap-2 text-xs font-bold text-indigo-950">
+                            <div>
+                                <label class="block mb-1">Start (sec of m:ss)</label>
+                                <input id="${prefix}-vid-start" type="text" value="${this.escapeHtml(q?.mediaStart ?? '')}" placeholder="bijv. 45 of 1:15" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num">
+                            </div>
+                            <div>
+                                <label class="block mb-1">Eind (sec of m:ss)</label>
+                                <input id="${prefix}-vid-end" type="text" value="${this.escapeHtml(q?.mediaEnd ?? '')}" placeholder="bijv. 90 of 1:30" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num">
+                            </div>
+                        </div>
                         <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                             <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white cursor-pointer hover:bg-indigo-100">
                                 Upload video
@@ -943,7 +996,7 @@
                                 <div><label class="block mb-1">Straal (km)</label><input id="${prefix}-rad" type="number" value="${rad}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
                                 <div><label class="block mb-1">Beoordeling</label><select id="${prefix}-mapmode" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="radius" ${mode === 'radius' ? 'selected' : ''}>Binnen straal</option><option value="closest" ${mode === 'closest' ? 'selected' : ''}>Dichtste bij wint</option></select></div>
                             </div>
-                            <div id="${prefix}-map" class="w-full h-64 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>
+                            <div id="${prefix}-map" class="relative z-0 isolate overflow-hidden w-full h-64 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>
                         </div>`;
                 }
 
@@ -971,6 +1024,8 @@
                     q.correctIndex = Number(document.getElementById(`${prefix}-cor`)?.value) || 0;
                     if (fmt === 'mc') {
                         q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                        q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
+                        q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
                         if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                     } else {
                         q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
@@ -988,6 +1043,8 @@
                 } else if (fmt === 'open') {
                     q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim();
                     q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                    q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
+                    q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
                     if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                 } else if (fmt === 'order') {
                     q.orderItems = [0,1,2,3].map(i => (document.getElementById(`${prefix}-ord-${i}`)?.value || '').trim()).filter(Boolean);
@@ -1129,6 +1186,8 @@
                     q.correctIndex = Number(document.getElementById(`${prefix}-cor`)?.value) || 0;
                     if (fmt === 'mc') {
                         q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                        q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
+                        q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
                         if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                     } else {
                         q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
@@ -1154,6 +1213,8 @@
                 } else {
                     q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim();
                     q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
+                    q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
+                    q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
                     if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                 }
                 delete this._prefixUploads[prefix];
@@ -1163,11 +1224,39 @@
             },
 
             renderMediaPlayerHtml(q) {
-                const src = q?.mediaUrl || q?.mediaUpload || '';
-                if (!src) return '';
-                const yt = src.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-                if (yt) return `<div class="aspect-video w-full rounded-2xl overflow-hidden border-2 border-gray-900"><iframe src="https://www.youtube.com/embed/${yt[1]}" class="w-full h-full" allowfullscreen></iframe></div>`;
-                return `<video src="${this.escapeHtml(src)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
+                const url = String(q?.mediaUrl || '').trim();
+                const upload = String(q?.mediaUpload || '').trim();
+                const startSec = this.parseTimeToSec(q?.mediaStart);
+                const endSec = this.parseTimeToSec(q?.mediaEnd);
+
+                if (url) {
+                    const yt = this.parseYouTubeInfo(url);
+                    if (yt) {
+                        const params = new URLSearchParams({ rel: '0', modestbranding: '1' });
+                        const effectiveStart = startSec ?? yt.urlStart;
+                        if (effectiveStart !== null && effectiveStart > 0) params.set('start', String(effectiveStart));
+                        if (endSec !== null && endSec > 0) params.set('end', String(endSec));
+                        const clipLabel = (effectiveStart || endSec)
+                            ? `<div class="text-xs font-bold text-indigo-950 bg-indigo-100 border-b-2 border-gray-900 px-3 py-1.5 font-num">Sectie: ${effectiveStart ?? 0}s${endSec ? ` → ${endSec}s` : ''}</div>`
+                            : '';
+                        return `
+                            <div class="rounded-2xl overflow-hidden border-2 border-gray-900 bg-black">
+                                ${clipLabel}
+                                <div class="aspect-video w-full">
+                                    <iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.videoId)}?${params.toString()}"
+                                            class="w-full h-full"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                            allowfullscreen></iframe>
+                                </div>
+                            </div>`;
+                    }
+                    const fragment = (startSec || endSec) ? `#t=${startSec ?? 0}${endSec ? `,${endSec}` : ''}` : '';
+                    return `<video src="${this.escapeHtml(url + fragment)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
+                }
+                if (upload) {
+                    return `<video src="${this.escapeHtml(upload)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
+                }
+                return '';
             },
 
             startLiveLobby(quizId) {
@@ -1380,7 +1469,7 @@
                 } else if (q.format === 'mc' || q.format === 'speed_round') {
                     body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${(q.options||[]).map((o, i) => `<div class="p-4 rounded-2xl border-[3px] border-gray-900 font-show text-2xl ${this.answerRevealed && i === (q.correctIndex||0) ? 'bg-emerald-400' : 'bg-yellow-300'}">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</div>`).join('')}</div>`;
                 } else if (q.format === 'map_pin') {
-                    body.innerHTML = `<div id="hg-reveal-map" class="w-full h-80 sm:h-96 rounded-2xl border-[3px] border-gray-900 bg-sky-100 overflow-hidden"></div>`;
+                    body.innerHTML = `<div id="hg-reveal-map" class="relative z-0 isolate overflow-hidden w-full h-80 sm:h-96 rounded-2xl border-[3px] border-gray-900 bg-sky-100"></div>`;
                     setTimeout(() => this.initHostRevealMap(q), 80);
                 } else body.innerHTML = '';
 
@@ -1514,6 +1603,19 @@
             },
             handlePlayerMessage(msg) {
                 if (!msg?.type) return;
+                if (msg.type === 'kicked' && msg.playerId === this.playerId) {
+                    const oldCode = this.roomCode;
+                    clearInterval(this._playerTimerInterval);
+                    try {
+                        sessionStorage.removeItem('gameshow_player_session'); localStorage.removeItem('gameshow_player_session');
+                        if (oldCode) { sessionStorage.removeItem('gameshow_player_state_' + oldCode); localStorage.removeItem('gameshow_player_state_' + oldCode); }
+                        history.replaceState(null, '', window.location.href.split('?')[0]);
+                    } catch (e) {}
+                    try { this.playerConn?.close(); } catch (e) {}
+                    this.playerConn = null; this.roomCode = null; this.players = [];
+                    this._lastRenderedQKey = null; this._lastPlayerQuestion = null; this._lastPlayerRevealed = false; this._lastPlayerAnswer = null;
+                    this.showView('player-join'); this.showNotice('Je bent uit de lobby verwijderd.', true); return;
+                }
                 if (msg.type === 'room_closed') {
                     const oldCode = this.roomCode;
                     try {
@@ -1688,7 +1790,7 @@
                     this._playerOrderList = [...(q.orderItems || [])].sort(() => Math.random() - 0.5);
                     inputHtml = `<div id="pg-order-list" class="space-y-2"></div><button onclick="app.submitPlayerAnswer(app._playerOrderList)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Bevestig volgorde</button>`;
                 } else if (q.format === 'map_pin') {
-                    inputHtml = `<div class="space-y-3"><div id="player-map" class="w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100 overflow-hidden"></div><div id="pg-map-coords" class="text-center text-xs font-bold font-num">Nog geen speld geplaatst</div><button id="pg-map-submit" onclick="app.submitPlayerMapPin()" disabled class="btn-3d btn-teal w-full py-3 text-xl opacity-50 cursor-not-allowed">Bevestig speld</button></div>`;
+                    inputHtml = `<div class="space-y-3"><div id="player-map" class="relative z-0 isolate overflow-hidden w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100"></div><div id="pg-map-coords" class="text-center text-xs font-bold font-num">Nog geen speld geplaatst</div><button id="pg-map-submit" onclick="app.submitPlayerMapPin()" disabled class="btn-3d btn-teal w-full py-3 text-xl opacity-50 cursor-not-allowed">Bevestig speld</button></div>`;
                 } else {
                     inputHtml = `<input id="pg-open-input" type="text" placeholder="Typ je antwoord..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 font-bold"><button onclick="app.submitPlayerAnswer(document.getElementById('pg-open-input').value)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Verstuur antwoord</button>`;
                 }
