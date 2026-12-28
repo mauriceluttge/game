@@ -91,6 +91,51 @@
             transform: skewX(8deg);
         }
 
+        .race-track {
+            position: relative;
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(17, 24, 39, 0.08) 0px,
+                rgba(17, 24, 39, 0.08) 2px,
+                transparent 2px,
+                transparent 10%
+            ),
+            linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+            border: 3px solid #111827;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+        .race-finish-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            width: 18px;
+            background-image:
+                linear-gradient(45deg, #111827 25%, transparent 25%),
+                linear-gradient(-45deg, #111827 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #111827 75%),
+                linear-gradient(-45deg, transparent 75%, #111827 75%);
+            background-size: 12px 12px;
+            background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+            background-color: #fff;
+            border-left: 3px solid #111827;
+            z-index: 2;
+        }
+        .race-runner {
+            position: relative;
+            z-index: 5;
+            transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 0.75rem;
+            border: 2.5px solid #111827;
+            box-shadow: 3px 3px 0 #111827;
+            white-space: nowrap;
+        }
+
         @keyframes scanFormats {
             0%   { transform: translate(0px, 0px) rotate(-10deg); }
             16%  { transform: translate(56px, -6px) rotate(6deg); }
@@ -488,6 +533,7 @@
                     <div class="text-xs font-bold uppercase text-emerald-900">Juiste antwoord</div>
                     <div id="hg-reveal-text" class="font-show text-3xl sm:text-4xl text-emerald-950 mt-1"></div>
                 </div>
+                <div id="hg-race-section" class="hidden border-t-4 border-gray-900 pt-5 space-y-4"></div>
                 <div class="border-t-2 border-gray-900/20 pt-4">
                     <h3 class="font-show text-2xl text-orange-600 mb-3">Binnenkomende antwoorden &amp; Scorebeheer</h3>
                     <div id="hg-answers-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -533,6 +579,7 @@
             slider: 'Slider',
             slider_steal: 'Slider & Steel',
             speed_round: 'Snelheidsronde',
+            horse_race: 'Paardenrace (Eerst tot 10)',
             map_pin: 'Speld op de kaart',
             order: 'Juiste volgorde',
             team_nominee: 'Team: Kandidaat nomineren'
@@ -563,6 +610,7 @@
             _playerOrderList: [], _dragOrderIdx: null, _playerTimedOut: false,
             _hostTimerInterval: null, _playerTimerInterval: null,
             _stealFlashTimer: null, _stealOverlayTimer: null,
+            _raceState: { positions: {}, finishOrder: [], finished: false, awarded: false, customPayouts: {}, finalPayouts: [] },
             hostRevealMap: null, playerMap: null, playerMarker: null,
             leaderboardOpen: false, answerRevealed: false,
 
@@ -623,16 +671,11 @@
                 const raw = String(url || '').trim();
                 if (!raw) return null;
                 let parsed;
-                try {
-                    parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
-                } catch (e) {
-                    return null;
-                }
+                try { parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw); } catch (e) { return null; }
                 const host = parsed.hostname.replace(/^www\.|^m\./i, '').toLowerCase();
                 let videoId = '';
-                if (host === 'youtu.be') {
-                    videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
-                } else if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+                if (host === 'youtu.be') videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+                else if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
                     const parts = parsed.pathname.split('/').filter(Boolean);
                     if (parts[0] === 'watch') videoId = parsed.searchParams.get('v') || '';
                     else if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) videoId = parts[1] || '';
@@ -648,34 +691,23 @@
                 const match = PLAYER_COLORS.find(c => c.hex.toLowerCase() === String(hex || '').toLowerCase());
                 return match ? match.text : '#111827';
             },
-
             getPlayerColor(player, fallbackIdx = 0) {
                 if (player?.color && /^#[0-9a-fA-F]{6}$/.test(player.color)) return player.color;
                 return PLAYER_COLORS[fallbackIdx % PLAYER_COLORS.length].hex;
             },
-
             pickNextUniqueColor(excludePlayerId = null, preferredIdx = 0) {
-                const taken = new Set(
-                    (this.players || [])
-                        .filter(p => p.id !== excludePlayerId && p.color)
-                        .map(p => String(p.color).toLowerCase())
-                );
+                const taken = new Set((this.players || []).filter(p => p.id !== excludePlayerId && p.color).map(p => String(p.color).toLowerCase()));
                 const free = PLAYER_COLORS.find(c => !taken.has(c.hex.toLowerCase()));
-                if (free) return free.hex;
-                return PLAYER_COLORS[preferredIdx % PLAYER_COLORS.length].hex;
+                return free ? free.hex : PLAYER_COLORS[preferredIdx % PLAYER_COLORS.length].hex;
             },
 
             saveQuizzes() {
                 try { localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes)); } catch (e) {
-                    this.quizzes = this.quizzes.map(q => ({
-                        ...q,
-                        questions: (q.questions || []).map(qu => { const c = { ...qu }; delete c.mediaUpload; return c; })
-                    }));
+                    this.quizzes = this.quizzes.map(q => ({ ...q, questions: (q.questions || []).map(qu => { const c = { ...qu }; delete c.mediaUpload; return c; }) }));
                     try { localStorage.setItem('gameshow_quizzes', JSON.stringify(this.quizzes)); } catch (e2) {}
                     this.showNotice('Opslaglimiet bereikt: geüploade video\'s zijn verwijderd uit de opslag.', true);
                 }
             },
-
             saveHostSession() {
                 if (!this.roomCode) return;
                 try {
@@ -684,12 +716,12 @@
                         currentQuestionIndex: this.currentQuestionIndex, liveStarted: this.liveStarted,
                         answerRevealed: this.answerRevealed,
                         scoredQuestions: Array.from(this._scoredQuestions),
-                        stealUsedQuestions: Array.from(this._stealUsedQuestions)
+                        stealUsedQuestions: Array.from(this._stealUsedQuestions),
+                        raceState: this._raceState
                     }));
                 } catch (e) {}
                 this.updateResumeUI();
             },
-
             loadSavedHostSession() {
                 try {
                     const s = JSON.parse(localStorage.getItem('gameshow_host_session') || 'null');
@@ -702,9 +734,9 @@
                     this.answerRevealed = Boolean(s.answerRevealed);
                     this._scoredQuestions = new Set(s.scoredQuestions || []);
                     this._stealUsedQuestions = new Set(s.stealUsedQuestions || []);
+                    if (s.raceState) this._raceState = { ...this._raceState, ...s.raceState };
                 } catch (e) {}
             },
-
             clearLiveSession() {
                 const oldCode = this.roomCode;
                 if (oldCode) this.broadcastToPlayers({ type: 'room_closed', roomCode: oldCode });
@@ -717,31 +749,24 @@
                 try { this.channel?.close(); } catch (e) {}
                 this.peer = null; this.channel = null; this.roomCode = null; this.players = [];
                 this.liveStarted = false; this.answerRevealed = false; this.currentQuestionIndex = 0;
+                this._raceState = { positions: {}, finishOrder: [], finished: false, awarded: false, customPayouts: {}, finalPayouts: [] };
                 try { history.replaceState(null, '', window.location.href.split('?')[0]); } catch (e) {}
                 this.updateResumeUI();
                 this.showView('dashboard');
                 this.showNotice('Lobby volledig beëindigd.');
             },
-
             updateResumeUI() {
                 const validCode = typeof this.roomCode === 'string' && /^\d{6}$/.test(this.roomCode);
                 const has = Boolean(validCode && (this.liveStarted || (Array.isArray(this.players) && this.players.length > 0) || this.peer || this.channel));
                 const headerBtn = document.getElementById('header-resume-btn');
                 const navGrid = document.getElementById('header-nav-grid');
-                if (headerBtn) {
-                    headerBtn.classList.toggle('hidden', !has);
-                    headerBtn.classList.toggle('flex', has);
-                }
-                if (navGrid) {
-                    navGrid.classList.toggle('grid-cols-3', !has);
-                    navGrid.classList.toggle('grid-cols-4', has);
-                }
+                if (headerBtn) { headerBtn.classList.toggle('hidden', !has); headerBtn.classList.toggle('flex', has); }
+                if (navGrid) { navGrid.classList.toggle('grid-cols-3', !has); navGrid.classList.toggle('grid-cols-4', has); }
                 document.getElementById('dashboard-resume-banner')?.classList.toggle('hidden', !has);
                 document.getElementById('dashboard-resume-inline-btn')?.classList.toggle('hidden', !has);
                 const meta = document.getElementById('dashboard-resume-meta');
                 if (has && meta) meta.textContent = `Kamer ${this.roomCode} • ${this.liveStarted ? `Vraag ${this.currentQuestionIndex + 1}` : 'Lobby'} • ${this.players.length} spelers`;
             },
-
             resumeLiveSession() {
                 if (!this.roomCode) return;
                 if (!this.peer || this.peer.destroyed) this.initHostNetwork();
@@ -752,7 +777,6 @@
                     this.renderLobbyPlayers(); this.renderLobbyQR(); this.showView('host-lobby');
                 }
             },
-
             showNotice(msg, isError = false) {
                 const b = document.getElementById('global-error-banner');
                 if (!b) return;
@@ -761,6 +785,208 @@
                 b.classList.remove('hidden');
                 clearTimeout(this._noticeTimer);
                 this._noticeTimer = setTimeout(() => b.classList.add('hidden'), 3200);
+            },
+
+            /* --- PAARDENRACE (EERST TOT 10) --- */
+            ensureRaceState() {
+                if (!this._raceState || typeof this._raceState !== 'object') {
+                    this._raceState = { positions: {}, finishOrder: [], finished: false, awarded: false, customPayouts: {}, finalPayouts: [] };
+                }
+                if (!this._raceState.positions) this._raceState.positions = {};
+                if (!Array.isArray(this._raceState.finishOrder)) this._raceState.finishOrder = [];
+                if (!this._raceState.customPayouts) this._raceState.customPayouts = {};
+                if (!Array.isArray(this._raceState.finalPayouts)) this._raceState.finalPayouts = [];
+                (this.players || []).forEach(p => {
+                    if (typeof this._raceState.positions[p.id] !== 'number') this._raceState.positions[p.id] = 0;
+                });
+            },
+            resetRace() {
+                this._raceState = { positions: {}, finishOrder: [], finished: false, awarded: false, customPayouts: {}, finalPayouts: [] };
+                this.ensureRaceState();
+                this.saveHostSession();
+                this.broadcastRaceState();
+                this.renderHostGame();
+                this.showNotice('Paardenrace gereset naar 0/10.');
+            },
+            advanceRacePlayer(playerId, delta = 1) {
+                this.ensureRaceState();
+                if (this._raceState.finished && delta > 0) return;
+                const cur = Number(this._raceState.positions[playerId] || 0);
+                const next = Math.max(0, Math.min(10, cur + Number(delta)));
+                this._raceState.positions[playerId] = next;
+                if (next >= 10 && !this._raceState.finishOrder.includes(playerId)) {
+                    this._raceState.finishOrder.push(playerId);
+                }
+                const total = (this.players || []).length;
+                const finishCount = this._raceState.finishOrder.length;
+                if ((total >= 2 && finishCount >= total - 1) || (total === 1 && finishCount >= 1)) {
+                    this._raceState.finished = true;
+                    (this.players || []).forEach(p => {
+                        if (!this._raceState.finishOrder.includes(p.id)) this._raceState.finishOrder.push(p.id);
+                    });
+                }
+                this.saveHostSession();
+                this.broadcastRaceState();
+                this.renderHostGame();
+            },
+            getDefaultRacePayout(rankIdx) {
+                const defaults = [300, 200, 125, 75, 50];
+                return defaults[rankIdx] ?? 25;
+            },
+            getRaceRankingList() {
+                this.ensureRaceState();
+                const order = this._raceState.finishOrder || [];
+                const players = [...(this.players || [])];
+                players.sort((a, b) => {
+                    const ia = order.indexOf(a.id);
+                    const ib = order.indexOf(b.id);
+                    if (ia !== -1 && ib !== -1) return ia - ib;
+                    if (ia !== -1) return -1;
+                    if (ib !== -1) return 1;
+                    return (Number(this._raceState.positions[b.id] || 0) - Number(this._raceState.positions[a.id] || 0));
+                });
+                return players.map((p, idx) => {
+                    const pos = Number(this._raceState.positions[p.id] || 0);
+                    const custom = this._raceState.customPayouts[p.id];
+                    const payout = custom !== undefined ? Number(custom) : this.getDefaultRacePayout(idx);
+                    return { player: p, rank: idx + 1, position: pos, payout };
+                });
+            },
+            updateRacePayoutInput(playerId, val) {
+                this.ensureRaceState();
+                this._raceState.customPayouts[playerId] = Number(val) || 0;
+                this.saveHostSession();
+            },
+            applyRaceStaffel() {
+                this.ensureRaceState();
+                const ranking = this.getRaceRankingList();
+                ranking.forEach((item, idx) => {
+                    this._raceState.customPayouts[item.player.id] = this.getDefaultRacePayout(idx);
+                });
+                this.saveHostSession();
+                this.renderHostGame();
+            },
+            finalizeRacePayouts() {
+                this.ensureRaceState();
+                if (this._raceState.awarded) { this.showNotice('Eindpunten zijn al toegekend.', true); return; }
+                const ranking = this.getRaceRankingList();
+                const payouts = [];
+                ranking.forEach((item, idx) => {
+                    const p = this.players.find(x => x.id === item.player.id);
+                    if (!p) return;
+                    const pts = Number(this._raceState.customPayouts[p.id] ?? this.getDefaultRacePayout(idx)) || 0;
+                    p.score = (Number(p.score) || 0) + pts;
+                    payouts.push({ id: p.id, name: p.name, color: this.getPlayerColor(p, idx), rank: idx + 1, position: item.position, points: pts });
+                });
+                this._raceState.awarded = true;
+                this._raceState.finished = true;
+                this._raceState.finalPayouts = payouts;
+                this.saveHostSession();
+                this.renderLeaderboard();
+                this.renderHostGame();
+                this.broadcastRaceState();
+                this.showNotice('Eindpunten van de paardenrace verwerkt!');
+            },
+            broadcastRaceState() {
+                this.ensureRaceState();
+                const payload = {
+                    type: 'race_update',
+                    raceState: this._raceState,
+                    players: this.players
+                };
+                this.broadcastToPlayers(payload);
+            },
+            renderRaceTrackHtml(isHost = false) {
+                this.ensureRaceState();
+                const players = this.players || [];
+                const finishOrder = this._raceState.finishOrder || [];
+                const lanesHtml = players.map((p, idx) => {
+                    const pos = Math.max(0, Math.min(10, Number(this._raceState.positions[p.id] || 0)));
+                    const pct = Math.min(84, pos * 8.4);
+                    const color = this.getPlayerColor(p, idx);
+                    const fg = this.getTextColorForBg(color);
+                    const finIdx = finishOrder.indexOf(p.id);
+                    const badge = finIdx !== -1 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-gray-900 text-yellow-300 font-num text-[10px]">#${finIdx + 1}</span>` : '';
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs font-bold">
+                                <span class="comic-name-tag text-sm" style="background:${color};color:${fg};"><span>${this.escapeHtml(p.name)}</span></span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-num bg-white border-2 border-gray-900 px-2 py-0.5 rounded-lg">${pos}/10</span>
+                                    ${isHost ? `
+                                        <button onclick="app.advanceRacePlayer('${p.id}', -1)" class="px-2 py-0.5 rounded-lg border-2 border-gray-900 bg-rose-200 font-num text-xs">-1</button>
+                                        <button onclick="app.advanceRacePlayer('${p.id}', 1)" ${this._raceState.finished && finIdx === -1 ? 'disabled' : ''} class="px-2 py-0.5 rounded-lg border-2 border-gray-900 bg-emerald-300 font-num text-xs disabled:opacity-40">+1</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="race-track h-12 flex items-center px-2">
+                                <div class="race-finish-line"></div>
+                                <div class="race-runner" style="left:${pct}%;background:${color};color:${fg};">
+                                    <i class="fa-solid fa-horse-head"></i>
+                                    <i class="fa-solid fa-user-helmet text-xs"></i>
+                                    <span class="font-show text-sm">${this.escapeHtml(p.name)}</span>
+                                    ${badge}
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+
+                const ranking = this.getRaceRankingList();
+                let summaryHtml = '';
+                if (this._raceState.finished || this._raceState.awarded) {
+                    const cards = ranking.map((item, idx) => {
+                        const color = this.getPlayerColor(item.player, idx);
+                        const ptsVal = this._raceState.awarded
+                            ? (this._raceState.finalPayouts.find(x => x.id === item.player.id)?.points ?? item.payout)
+                            : item.payout;
+                        return `
+                            <div class="rounded-2xl border-[3px] border-gray-900 p-3.5 shadow-[4px_4px_0_#111827] flex flex-col justify-between gap-2" style="background:${color};">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-show text-2xl text-gray-900 bg-white border-2 border-gray-900 rounded-xl px-2.5 py-0.5 font-num">#${item.rank}</span>
+                                    <span class="text-xs font-bold uppercase bg-yellow-300 border-2 border-gray-900 rounded-full px-2.5 py-0.5">${item.position >= 10 ? 'Finish' : 'Eén na laatste'}</span>
+                                </div>
+                                <div class="comic-name-tag text-lg truncate"><span><i class="fa-solid fa-horse-head mr-1"></i>${this.escapeHtml(item.player.name)}</span></div>
+                                ${isHost && !this._raceState.awarded ? `
+                                    <label class="text-xs font-bold text-gray-900 flex items-center justify-between gap-2 bg-white/90 border-2 border-gray-900 rounded-xl px-2.5 py-1.5">
+                                        <span>Punten:</span>
+                                        <input type="number" value="${ptsVal}" onchange="app.updateRacePayoutInput('${item.player.id}', this.value)" class="w-24 px-2 py-0.5 rounded border-2 border-gray-900 font-num text-right bg-white">
+                                    </label>
+                                ` : `
+                                    <div class="font-num text-2xl text-gray-900 bg-white border-2 border-gray-900 rounded-xl px-3 py-1 text-center">+${ptsVal} ptn</div>
+                                `}
+                            </div>`;
+                    }).join('');
+
+                    summaryHtml = `
+                        <div class="rounded-[1.75rem] border-4 border-gray-900 bg-yellow-200 p-5 shadow-[7px_7px_0_#111827] space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-bold uppercase text-gray-800">Race voorbij! Eén na laatste over de finish</div>
+                                    <h4 class="font-show text-3xl sm:text-4xl text-orange-600 drop-shadow-[2px_2px_0_#111827]">Cartoon Puntenoverzicht</h4>
+                                </div>
+                                ${isHost && !this._raceState.awarded ? `
+                                    <div class="flex flex-wrap gap-2">
+                                        <button onclick="app.applyRaceStaffel()" class="btn-3d btn-amber px-3.5 py-1.5 text-sm">Pas staffel toe</button>
+                                        <button onclick="app.finalizeRacePayouts()" class="btn-3d btn-green px-4 py-1.5 text-sm">Ken eindpunten toe &amp; broadcast</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div>
+                        </div>`;
+                }
+
+                return `
+                    <div class="rounded-[1.75rem] border-4 border-gray-900 bg-[#fffcf7] p-4 sm:p-5 shadow-[6px_6px_0_#111827] space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-bold uppercase text-emerald-800">Geen punten per vraag • Eerst tot 10</div>
+                                <h3 class="font-show text-3xl text-gray-900"><i class="fa-solid fa-flag-checkered mr-2 text-orange-500"></i>Paardenrace</h3>
+                            </div>
+                            ${isHost ? `<button onclick="app.resetRace()" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-rose-200 text-xs font-bold">Reset race</button>` : ''}
+                        </div>
+                        <div class="space-y-3">${lanesHtml || '<div class="text-sm font-bold text-gray-500">Nog geen spelers in de race.</div>'}</div>
+                        ${summaryHtml}
+                    </div>`;
             },
 
             showStealOverlay(victimName, points) {
@@ -778,26 +1004,17 @@
                 clearTimeout(this._stealOverlayTimer);
                 this._stealOverlayTimer = setTimeout(() => overlay.classList.add('hidden'), 2450);
             },
-
             triggerStealSplash(victimName, points, victimId = null) {
                 const pts = Math.abs(Number(points) || 50);
                 this.broadcastToPlayers({ type: 'steal_event', victimId, victimName, points: pts, players: this.players });
                 this.playStealSequence(victimId, victimName, pts);
             },
-
             playStealSequence(victimId, victimName, pts) {
                 clearTimeout(this._stealFlashTimer);
                 clearTimeout(this._stealOverlayTimer);
                 const btn = victimId ? document.getElementById(`steal-btn-${victimId}`) : null;
-                if (btn) {
-                    btn.classList.remove('hidden');
-                    btn.disabled = true;
-                    btn.classList.add('steal-target-flash');
-                }
-                this._stealFlashTimer = setTimeout(() => {
-                    if (btn) btn.classList.remove('steal-target-flash');
-                    this.showStealOverlay(victimName, pts);
-                }, 2000);
+                if (btn) { btn.classList.remove('hidden'); btn.disabled = true; btn.classList.add('steal-target-flash'); }
+                this._stealFlashTimer = setTimeout(() => { if (btn) btn.classList.remove('steal-target-flash'); this.showStealOverlay(victimName, pts); }, 2000);
             },
 
             getActiveQuiz() { return this.quizzes.find(q => q.id === this.activeQuizId) || this.quizzes[0] || null; },
@@ -812,7 +1029,6 @@
                     if (el) { const prev = el.value; el.innerHTML = html; if (prev) el.value = prev; }
                 });
             },
-
             showView(view) {
                 this.currentView = view;
                 ['home', 'dashboard', 'question-editor', 'host-lobby', 'host-game', 'player-join', 'player-game'].forEach(v => {
@@ -828,14 +1044,12 @@
                 if (view === 'host-game') this.renderHostGame();
                 this.updateResumeUI();
             },
-
             toggleLeaderboard() {
                 this.leaderboardOpen = !this.leaderboardOpen;
                 const d = document.getElementById('leaderboard-drawer');
                 d?.classList.toggle('translate-x-[calc(100%-3.25rem)]', !this.leaderboardOpen);
                 d?.classList.toggle('translate-x-0', this.leaderboardOpen);
             },
-
             renderLeaderboard() {
                 const list = document.getElementById('leaderboard-list');
                 if (!list) return;
@@ -843,14 +1057,9 @@
                 list.innerHTML = sorted.map((p, i) => {
                     const bg = this.getPlayerColor(p, i);
                     const fg = this.getTextColorForBg(bg);
-                    return `
-                        <div class="flex items-center justify-between border-2 border-gray-900 rounded-xl px-3 py-2 shadow-[2px_2px_0_#111827]" style="background:${bg};color:${fg};">
-                            <span class="comic-name-tag text-base truncate"><span>${i + 1}. ${this.escapeHtml(p.name)}</span></span>
-                            <span class="font-num text-xl bg-white text-gray-900 px-2 py-0.5 rounded-lg border-2 border-gray-900 shrink-0">${p.score || 0}</span>
-                        </div>`;
+                    return `<div class="flex items-center justify-between border-2 border-gray-900 rounded-xl px-3 py-2 shadow-[2px_2px_0_#111827]" style="background:${bg};color:${fg};"><span class="comic-name-tag text-base truncate"><span>${i + 1}. ${this.escapeHtml(p.name)}</span></span><span class="font-num text-xl bg-white text-gray-900 px-2 py-0.5 rounded-lg border-2 border-gray-900 shrink-0">${p.score || 0}</span></div>`;
                 }).join('');
             },
-
             createNewQuiz() {
                 const q = { id: 'q_' + Date.now(), title: 'Nieuwe best awnser Quiz', description: '', mode: 'individual', defaultTimer: 30, rounds: [], questions: [] };
                 this.quizzes.push(q); this.activeQuizId = q.id; this.saveQuizzes(); this.renderDashboard();
@@ -870,7 +1079,6 @@
                 quiz.defaultTimer = Math.max(0, Number(document.getElementById('setting-timer').value) || 0);
                 this.saveQuizzes(); this.populateFormatSelects(); this.renderDashboard();
             },
-
             addRound() {
                 const quiz = this.getActiveQuiz(); if (!quiz) return;
                 const nameEl = document.getElementById('new-round-name');
@@ -881,7 +1089,6 @@
                 nameEl.value = '';
                 this.saveQuizzes(); this.renderDashboard();
             },
-
             deleteRound(roundId) {
                 const quiz = this.getActiveQuiz(); if (!quiz) return;
                 const round = (quiz.rounds || []).find(x => x.id === roundId);
@@ -892,7 +1099,6 @@
                 this.saveQuizzes(); this.renderDashboard();
                 this.showNotice(`Ronde "${round.name}" verwijderd.`);
             },
-
             changeRoundFormat(roundId, newFormat) {
                 const quiz = this.getActiveQuiz();
                 const r = (quiz?.rounds || []).find(x => x.id === roundId);
@@ -900,41 +1106,40 @@
                 r.format = newFormat;
                 this.saveQuizzes(); this.renderDashboard();
             },
-
             handlePrefixUpload(prefix, input) {
                 const file = input?.files?.[0]; if (!file) return;
                 const reader = new FileReader();
-                reader.onload = () => {
-                    this._prefixUploads[prefix] = reader.result;
-                    const st = document.getElementById(`${prefix}-vid-status`);
-                    if (st) st.textContent = file.name;
-                };
+                reader.onload = () => { this._prefixUploads[prefix] = reader.result; const st = document.getElementById(`${prefix}-vid-status`); if (st) st.textContent = file.name; };
                 reader.readAsDataURL(file);
             },
-
             getFormatFieldsHtml(prefix, fmt, q = null, roundDefaults = null) {
                 const mediaBlock = `
                     <div class="bg-indigo-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
                         <label class="block text-xs font-bold uppercase text-indigo-900">Video &amp; sectie (optioneel)</label>
                         <input id="${prefix}-vid" type="text" value="${this.escapeHtml(q?.mediaUrl || '')}" placeholder="YouTube-link (watch, shorts, live, youtu.be) of .mp4" class="w-full px-3 py-2 rounded-lg border-2 border-gray-900 bg-white text-xs font-bold">
                         <div class="grid grid-cols-2 gap-2 text-xs font-bold text-indigo-950">
-                            <div>
-                                <label class="block mb-1">Start (sec of m:ss)</label>
-                                <input id="${prefix}-vid-start" type="text" value="${this.escapeHtml(q?.mediaStart ?? '')}" placeholder="bijv. 45 of 1:15" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num">
-                            </div>
-                            <div>
-                                <label class="block mb-1">Eind (sec of m:ss)</label>
-                                <input id="${prefix}-vid-end" type="text" value="${this.escapeHtml(q?.mediaEnd ?? '')}" placeholder="bijv. 90 of 1:30" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num">
-                            </div>
+                            <div><label class="block mb-1">Start (sec of m:ss)</label><input id="${prefix}-vid-start" type="text" value="${this.escapeHtml(q?.mediaStart ?? '')}" placeholder="bijv. 45 of 1:15" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
+                            <div><label class="block mb-1">Eind (sec of m:ss)</label><input id="${prefix}-vid-end" type="text" value="${this.escapeHtml(q?.mediaEnd ?? '')}" placeholder="bijv. 90 of 1:30" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                            <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white cursor-pointer hover:bg-indigo-100">
-                                Upload video
-                                <input type="file" accept="video/*" onchange="app.handlePrefixUpload('${prefix}', this)" class="hidden">
-                            </label>
+                            <label class="px-3 py-1.5 rounded-lg border-2 border-gray-900 bg-white cursor-pointer hover:bg-indigo-100">Upload video<input type="file" accept="video/*" onchange="app.handlePrefixUpload('${prefix}', this)" class="hidden"></label>
                             <span id="${prefix}-vid-status" class="text-gray-700">${q?.mediaUpload ? 'Video opgeslagen' : ''}</span>
                         </div>
                     </div>`;
+
+                if (fmt === 'horse_race') {
+                    const opts = q?.options || ['', '', '', ''];
+                    return `
+                        <div class="bg-emerald-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
+                            <div class="text-xs font-bold text-emerald-950">Paardenrace (Eerst tot 10): elk goed antwoord schuift het paard 1 stap op. Geen punten per vraag; eindpunten bepaalt de host na de race.</div>
+                            <div class="grid sm:grid-cols-2 gap-2">
+                                ${[0, 1, 2, 3].map(i => `<input id="${prefix}-opt-${i}" type="text" value="${this.escapeHtml(opts[i] || '')}" placeholder="Optie ${['A', 'B', 'C', 'D'][i]}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}
+                            </div>
+                            <select id="${prefix}-cor" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
+                                ${[0, 1, 2, 3].map(i => `<option value="${i}" ${(q?.correctIndex || 0) == i ? 'selected' : ''}>Juist: Optie ${['A', 'B', 'C', 'D'][i]}</option>`).join('')}
+                            </select>
+                        </div>`;
+                }
 
                 if (fmt === 'mc' || fmt === 'speed_round') {
                     const opts = q?.options || ['', '', '', ''];
@@ -946,13 +1151,8 @@
                         <select id="${prefix}-cor" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-xs font-bold">
                             ${[0, 1, 2, 3].map(i => `<option value="${i}" ${(q?.correctIndex || 0) == i ? 'selected' : ''}>Juist: Optie ${['A', 'B', 'C', 'D'][i]}</option>`).join('')}
                         </select>
-                        ${fmt === 'mc' ? mediaBlock : `
-                            <div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-3 flex flex-wrap gap-3 items-center text-xs font-bold">
-                                <label>Puntenreeks: <input id="${prefix}-sp" type="text" value="${sp}" class="ml-1 px-2 py-1 rounded border-2 border-gray-900 bg-white font-num"></label>
-                                <label>Restpunten: <input id="${prefix}-spfb" type="number" value="${q?.speedFallback ?? 10}" class="ml-1 w-20 px-2 py-1 rounded border-2 border-gray-900 bg-white font-num"></label>
-                            </div>`}`;
+                        ${fmt === 'mc' ? mediaBlock : `<div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-3 flex flex-wrap gap-3 items-center text-xs font-bold"><label>Puntenreeks: <input id="${prefix}-sp" type="text" value="${sp}" class="ml-1 px-2 py-1 rounded border-2 border-gray-900 bg-white font-num"></label><label>Restpunten: <input id="${prefix}-spfb" type="number" value="${q?.speedFallback ?? 10}" class="ml-1 w-20 px-2 py-1 rounded border-2 border-gray-900 bg-white font-num"></label></div>`}`;
                 }
-
                 if (fmt === 'slider' || fmt === 'slider_steal') {
                     const stealPts = q?.stealPoints ?? roundDefaults?.stealPoints ?? 50;
                     const stealMode = q?.stealMode ?? roundDefaults?.stealMode ?? 'closest';
@@ -963,51 +1163,20 @@
                             <div><label class="block mb-1">Maximum</label><input id="${prefix}-sl-max" type="number" value="${q?.sliderMax ?? 100}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
                             <div><label class="block mb-1">Stapgrootte</label><input id="${prefix}-sl-step" type="number" value="${q?.sliderStep ?? 1}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
                         </div>
-                        ${fmt === 'slider_steal' ? `
-                            <div class="bg-rose-50 border-2 border-gray-900 rounded-xl p-3 grid sm:grid-cols-2 gap-3 text-xs font-bold text-rose-900">
-                                <div><label class="block mb-1">Steelpunten</label><input id="${prefix}-sl-steal" type="number" value="${stealPts}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
-                                <div><label class="block mb-1">Steelmodus</label><select id="${prefix}-sl-mode" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="closest" ${stealMode === 'closest' ? 'selected' : ''}>Dichtste bij mag stelen</option><option value="exact" ${stealMode === 'exact' ? 'selected' : ''}>Alleen exact goed</option></select></div>
-                            </div>` : ''}`;
+                        ${fmt === 'slider_steal' ? `<div class="bg-rose-50 border-2 border-gray-900 rounded-xl p-3 grid sm:grid-cols-2 gap-3 text-xs font-bold text-rose-900"><div><label class="block mb-1">Steelpunten</label><input id="${prefix}-sl-steal" type="number" value="${stealPts}" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div><div><label class="block mb-1">Steelmodus</label><select id="${prefix}-sl-mode" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="closest" ${stealMode === 'closest' ? 'selected' : ''}>Dichtste bij mag stelen</option><option value="exact" ${stealMode === 'exact' ? 'selected' : ''}>Alleen exact goed</option></select></div></div>` : ''}`;
                 }
-
                 if (fmt === 'order') {
                     const items = q?.orderItems || ['', '', '', ''];
-                    return `
-                        <div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-3 space-y-2">
-                            <div class="text-xs font-bold text-amber-900">Items in de juiste volgorde (1 = eerst, 4 = laatst):</div>
-                            <div class="grid sm:grid-cols-2 gap-2">
-                                ${[0, 1, 2, 3].map(i => `<input id="${prefix}-ord-${i}" type="text" value="${this.escapeHtml(items[i] || '')}" placeholder="Item ${i + 1}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}
-                            </div>
-                        </div>`;
+                    return `<div class="bg-amber-50 border-2 border-gray-900 rounded-xl p-3 space-y-2"><div class="text-xs font-bold text-amber-900">Items in de juiste volgorde (1 = eerst, 4 = laatst):</div><div class="grid sm:grid-cols-2 gap-2">${[0, 1, 2, 3].map(i => `<input id="${prefix}-ord-${i}" type="text" value="${this.escapeHtml(items[i] || '')}" placeholder="Item ${i + 1}" class="px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">`).join('')}</div></div>`;
                 }
-
                 if (fmt === 'map_pin') {
                     const lat = q?.lat ?? 52.1326, lng = q?.lng ?? 5.2913, rad = q?.radiusKm ?? 25, mode = q?.mapMode || 'radius';
-                    return `
-                        <div class="bg-sky-50 border-2 border-gray-900 rounded-xl p-3 space-y-3">
-                            <div class="flex gap-2">
-                                <input id="${prefix}-map-search" type="text" placeholder="Zoek een plaats..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchMapLocation('${prefix}');}" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">
-                                <button type="button" onclick="app.searchMapLocation('${prefix}')" class="btn-3d btn-teal px-4 py-1.5 text-sm">Zoek</button>
-                            </div>
-                            <div id="${prefix}-map-search-status" class="text-xs font-bold text-sky-900 hidden"></div>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold">
-                                <div><label class="block mb-1">Latitude</label><input id="${prefix}-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
-                                <div><label class="block mb-1">Longitude</label><input id="${prefix}-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
-                                <div><label class="block mb-1">Straal (km)</label><input id="${prefix}-rad" type="number" value="${rad}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div>
-                                <div><label class="block mb-1">Beoordeling</label><select id="${prefix}-mapmode" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="radius" ${mode === 'radius' ? 'selected' : ''}>Binnen straal</option><option value="closest" ${mode === 'closest' ? 'selected' : ''}>Dichtste bij wint</option></select></div>
-                            </div>
-                            <div id="${prefix}-map" class="relative z-0 isolate overflow-hidden w-full h-64 rounded-2xl border-2 border-gray-900 bg-sky-100"></div>
-                        </div>`;
+                    return `<div class="bg-sky-50 border-2 border-gray-900 rounded-xl p-3 space-y-3"><div class="flex gap-2"><input id="${prefix}-map-search" type="text" placeholder="Zoek een plaats..." onkeydown="if(event.key==='Enter'){event.preventDefault();app.searchMapLocation('${prefix}');}" class="flex-1 px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold"><button type="button" onclick="app.searchMapLocation('${prefix}')" class="btn-3d btn-teal px-4 py-1.5 text-sm">Zoek</button></div><div id="${prefix}-map-search-status" class="text-xs font-bold text-sky-900 hidden"></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-bold"><div><label class="block mb-1">Latitude</label><input id="${prefix}-lat" type="number" step="0.0001" value="${lat}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div><div><label class="block mb-1">Longitude</label><input id="${prefix}-lng" type="number" step="0.0001" value="${lng}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div><div><label class="block mb-1">Straal (km)</label><input id="${prefix}-rad" type="number" value="${rad}" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white font-num"></div><div><label class="block mb-1">Beoordeling</label><select id="${prefix}-mapmode" onchange="app.syncMapFromPrefix('${prefix}')" class="w-full px-2 py-1.5 rounded-lg border-2 border-gray-900 bg-white"><option value="radius" ${mode === 'radius' ? 'selected' : ''}>Binnen straal</option><option value="closest" ${mode === 'closest' ? 'selected' : ''}>Dichtste bij wint</option></select></div></div><div id="${prefix}-map" class="relative z-0 isolate overflow-hidden w-full h-64 rounded-2xl border-2 border-gray-900 bg-sky-100"></div></div>`;
                 }
-
-                return `
-                    <input id="${prefix}-open-ans" type="text" value="${this.escapeHtml(q?.correctAnswer || '')}" placeholder="Juiste antwoord (optioneel)" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">
-                    ${mediaBlock}`;
+                return `<input id="${prefix}-open-ans" type="text" value="${this.escapeHtml(q?.correctAnswer || '')}" placeholder="Juiste antwoord (optioneel)" class="w-full px-3 py-2 rounded-xl border-2 border-gray-900 bg-white text-sm font-bold">${mediaBlock}`;
             },
-
             addInlineQuestion(roundId) {
-                const quiz = this.getActiveQuiz();
-                const round = (quiz?.rounds || []).find(r => r.id === roundId);
+                const quiz = this.getActiveQuiz(); const round = (quiz?.rounds || []).find(r => r.id === roundId);
                 if (!quiz || !round) return;
                 const prefix = 'r-' + roundId;
                 const text = (document.getElementById(`${prefix}-q`)?.value || '').trim();
@@ -1015,11 +1184,11 @@
                 const fmt = round.format;
                 const q = {
                     id: 'qu_' + Date.now(), round: round.name, format: fmt, text,
-                    points: Number(document.getElementById(`${prefix}-pts`)?.value) || 100,
+                    points: fmt === 'horse_race' ? 0 : (Number(document.getElementById(`${prefix}-pts`)?.value) || 100),
                     timerEnabled: Boolean(document.getElementById(`${prefix}-timeren`)?.checked),
                     timerSec: Math.max(5, Number(document.getElementById(`${prefix}-timer`)?.value) || quiz.defaultTimer || 30)
                 };
-                if (fmt === 'mc' || fmt === 'speed_round') {
+                if (fmt === 'mc' || fmt === 'speed_round' || fmt === 'horse_race') {
                     q.options = [0,1,2,3].map(i => (document.getElementById(`${prefix}-opt-${i}`)?.value || '').trim());
                     q.correctIndex = Number(document.getElementById(`${prefix}-cor`)?.value) || 0;
                     if (fmt === 'mc') {
@@ -1027,7 +1196,7 @@
                         q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
                         q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
                         if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
-                    } else {
+                    } else if (fmt === 'speed_round') {
                         q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
                         q.speedFallback = Number(document.getElementById(`${prefix}-spfb`)?.value) || 10;
                     }
@@ -1036,10 +1205,7 @@
                     q.sliderMin = Number(document.getElementById(`${prefix}-sl-min`)?.value) || 0;
                     q.sliderMax = Number(document.getElementById(`${prefix}-sl-max`)?.value) || 100;
                     q.sliderStep = Number(document.getElementById(`${prefix}-sl-step`)?.value) || 1;
-                    if (fmt === 'slider_steal') {
-                        q.stealPoints = Number(document.getElementById(`${prefix}-sl-steal`)?.value) || 50;
-                        q.stealMode = document.getElementById(`${prefix}-sl-mode`)?.value || 'closest';
-                    }
+                    if (fmt === 'slider_steal') { q.stealPoints = Number(document.getElementById(`${prefix}-sl-steal`)?.value) || 50; q.stealMode = document.getElementById(`${prefix}-sl-mode`)?.value || 'closest'; }
                 } else if (fmt === 'open') {
                     q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim();
                     q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
@@ -1050,17 +1216,13 @@
                     q.orderItems = [0,1,2,3].map(i => (document.getElementById(`${prefix}-ord-${i}`)?.value || '').trim()).filter(Boolean);
                     if (q.orderItems.length < 2) { this.showNotice('Vul minimaal 2 items in voor de volgorde.', true); return; }
                 } else if (fmt === 'map_pin') {
-                    q.lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326;
-                    q.lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
-                    q.radiusKm = Number(document.getElementById(`${prefix}-rad`)?.value) || 25;
-                    q.mapMode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
+                    q.lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326; q.lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
+                    q.radiusKm = Number(document.getElementById(`${prefix}-rad`)?.value) || 25; q.mapMode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
                 }
                 delete this._prefixUploads[prefix];
-                quiz.questions.push(q);
-                this.saveQuizzes(); this.renderDashboard();
+                quiz.questions.push(q); this.saveQuizzes(); this.renderDashboard();
                 this.showNotice(`Vraag toegevoegd aan "${round.name}".`);
             },
-
             renderDashboard() {
                 this.updateResumeUI();
                 const quiz = this.getActiveQuiz(); if (!quiz) return;
@@ -1073,31 +1235,25 @@
                             <button onclick="app.deleteQuiz('${q.id}')" class="px-3 py-1.5 rounded-xl border-2 border-gray-900 bg-rose-200 text-xs font-bold">Verwijder</button>
                         </div>
                     </div>`).join('');
-
                 document.getElementById('setting-title').value = quiz.title || '';
                 document.getElementById('setting-mode').value = quiz.mode || 'individual';
                 document.getElementById('setting-desc').value = quiz.description || '';
                 document.getElementById('setting-timer').value = quiz.defaultTimer ?? 30;
                 this.populateFormatSelects();
-
                 const formats = this.getAvailableFormats();
                 const rounds = quiz.rounds || [];
                 document.getElementById('rounds-list').innerHTML = rounds.map(r => {
-                    const fmt = r.format;
-                    const prefix = 'r-' + r.id;
+                    const fmt = r.format; const prefix = 'r-' + r.id;
                     const selectHtml = `<select onchange="app.changeRoundFormat('${r.id}', this.value)" class="px-3 py-1 rounded-lg border-2 border-gray-900 bg-yellow-200 text-xs font-bold">${formats.map(([k, v]) => `<option value="${k}" ${k === fmt ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
                     return `
                         <div class="bg-white border-2 border-gray-900 rounded-2xl p-4 space-y-3 shadow-[3px_3px_0_#111827]">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="font-show text-2xl text-amber-900">${this.escapeHtml(r.name)}</div>
-                                <div class="flex items-center gap-2">
-                                    ${selectHtml}
-                                    <button onclick="app.deleteRound('${r.id}')" title="Verwijder ronde" class="w-7 h-7 rounded-lg border-2 border-gray-900 bg-rose-200 text-rose-900 font-bold text-sm leading-none">×</button>
-                                </div>
+                                <div class="flex items-center gap-2">${selectHtml}<button onclick="app.deleteRound('${r.id}')" title="Verwijder ronde" class="w-7 h-7 rounded-lg border-2 border-gray-900 bg-rose-200 text-rose-900 font-bold text-sm leading-none">×</button></div>
                             </div>
                             <div class="grid sm:grid-cols-6 gap-2 items-center">
                                 <input id="${prefix}-q" type="text" placeholder="Nieuwe vraag in deze ronde..." class="sm:col-span-3 px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold">
-                                <input id="${prefix}-pts" type="number" value="100" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
+                                <input id="${prefix}-pts" type="number" value="${fmt === 'horse_race' ? 0 : 100}" ${fmt === 'horse_race' ? 'disabled' : ''} class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num disabled:opacity-50">
                                 <input id="${prefix}-timer" type="number" min="5" value="${quiz.defaultTimer || 30}" class="px-3 py-2 rounded-xl border-2 border-gray-900 text-sm font-bold font-num">
                                 <label class="flex items-center gap-1 text-xs font-bold"><input id="${prefix}-timeren" type="checkbox" class="w-4 h-4 accent-orange-500"> Timer</label>
                             </div>
@@ -1105,22 +1261,12 @@
                             <button onclick="app.addInlineQuestion('${r.id}')" class="btn-3d btn-amber px-4 py-1.5 text-sm">+ Vraag toevoegen aan ronde</button>
                         </div>`;
                 }).join('');
-
-                rounds.filter(r => r.format === 'map_pin').forEach(r => {
-                    setTimeout(() => this.initMapForPrefix('r-' + r.id), 80);
-                });
-
-                const qList = document.getElementById('questions-list');
-                const allQs = quiz.questions || [];
-                if (!allQs.length) {
-                    qList.innerHTML = '<div class="text-sm font-bold text-gray-600">Nog geen vragen toegevoegd.</div>';
-                } else {
+                rounds.filter(r => r.format === 'map_pin').forEach(r => setTimeout(() => this.initMapForPrefix('r-' + r.id), 80));
+                const qList = document.getElementById('questions-list'); const allQs = quiz.questions || [];
+                if (!allQs.length) qList.innerHTML = '<div class="text-sm font-bold text-gray-600">Nog geen vragen toegevoegd.</div>';
+                else {
                     const groups = {};
-                    allQs.forEach((q, idx) => {
-                        const key = (q.round || '').trim() || 'Losse vragen';
-                        if (!groups[key]) groups[key] = [];
-                        groups[key].push({ q, idx });
-                    });
+                    allQs.forEach((q, idx) => { const key = (q.round || '').trim() || 'Losse vragen'; if (!groups[key]) groups[key] = []; groups[key].push({ q, idx }); });
                     qList.innerHTML = Object.entries(groups).map(([roundName, items]) => `
                         <details class="bg-white border-2 border-gray-900 rounded-2xl overflow-hidden shadow-[3px_3px_0_#111827]">
                             <summary class="cursor-pointer select-none px-4 py-3 flex items-center justify-between bg-sky-200 hover:bg-sky-300 transition">
@@ -1131,7 +1277,7 @@
                                 ${items.map(({ q, idx }) => `
                                     <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50 border-2 border-gray-900 rounded-xl p-3">
                                         <div>
-                                            <div class="text-xs font-bold text-sky-800 uppercase">${FORMAT_LABELS[q.format] || q.format} • <span class="font-num">${q.points ?? 100} ptn</span> • <span class="font-num">${q.timerEnabled ? (q.timerSec || 30) + 's aan' : (q.timerSec || 30) + 's uit'}</span></div>
+                                            <div class="text-xs font-bold text-sky-800 uppercase">${FORMAT_LABELS[q.format] || q.format} • <span class="font-num">${q.format === 'horse_race' ? 'Race-punten' : (q.points ?? 100) + ' ptn'}</span> • <span class="font-num">${q.timerEnabled ? (q.timerSec || 30) + 's aan' : (q.timerSec || 30) + 's uit'}</span></div>
                                             <div class="font-bold text-gray-900"><span class="font-num">${idx + 1}.</span> ${this.escapeHtml(q.text)}</div>
                                         </div>
                                         <div class="flex gap-2">
@@ -1143,26 +1289,19 @@
                         </details>`).join('');
                 }
             },
-
             deleteQuestion(id) { const q = this.getActiveQuiz(); if (!q) return; q.questions = q.questions.filter(x => x.id !== id); this.saveQuizzes(); this.renderDashboard(); },
             toggleEditorTimerInput() { const en = Boolean(document.getElementById('ed-timer-enabled')?.checked); const el = document.getElementById('ed-timer-sec'); if (el) el.disabled = !en; },
             openQuestionEditor(qId) {
-                this.editingQuestionId = qId;
-                const quiz = this.getActiveQuiz();
-                const q = qId ? (quiz.questions || []).find(x => x.id === qId) : null;
-                this.populateFormatSelects();
-                delete this._prefixUploads['ed'];
-                if (q?.mediaUpload) this._prefixUploads['ed'] = q.mediaUpload;
+                this.editingQuestionId = qId; const quiz = this.getActiveQuiz(); const q = qId ? (quiz.questions || []).find(x => x.id === qId) : null;
+                this.populateFormatSelects(); delete this._prefixUploads['ed']; if (q?.mediaUpload) this._prefixUploads['ed'] = q.mediaUpload;
                 document.getElementById('editor-heading').textContent = q ? 'Vraag bewerken' : 'Nieuwe vraag';
                 document.getElementById('ed-format').value = q ? q.format : 'mc';
                 document.getElementById('ed-round').value = q ? (q.round || '') : '';
                 document.getElementById('ed-points').value = q ? (q.points ?? 100) : 100;
                 document.getElementById('ed-timer-enabled').checked = q ? Boolean(q.timerEnabled) : false;
                 document.getElementById('ed-timer-sec').value = q ? (q.timerSec ?? quiz.defaultTimer ?? 30) : (quiz.defaultTimer ?? 30);
-                this.toggleEditorTimerInput();
-                document.getElementById('ed-text').value = q ? q.text : '';
-                this.showView('question-editor');
-                this.renderEditorFormatFields(q);
+                this.toggleEditorTimerInput(); document.getElementById('ed-text').value = q ? q.text : '';
+                this.showView('question-editor'); this.renderEditorFormatFields(q);
             },
             renderEditorFormatFields(q = null) {
                 const fmt = document.getElementById('ed-format').value;
@@ -1171,64 +1310,39 @@
             },
             saveQuestionFromEditor() {
                 const quiz = this.getActiveQuiz(); if (!quiz) return;
-                const prefix = 'ed';
-                const fmt = document.getElementById('ed-format').value;
+                const prefix = 'ed'; const fmt = document.getElementById('ed-format').value;
                 const q = {
                     id: this.editingQuestionId || ('qu_' + Date.now()), format: fmt,
                     round: document.getElementById('ed-round').value.trim(),
-                    points: Number(document.getElementById('ed-points').value) || 100,
+                    points: fmt === 'horse_race' ? 0 : (Number(document.getElementById('ed-points').value) || 100),
                     timerEnabled: Boolean(document.getElementById('ed-timer-enabled')?.checked),
                     timerSec: Math.max(5, Number(document.getElementById('ed-timer-sec')?.value) || 30),
                     text: document.getElementById('ed-text').value.trim() || 'Vraag'
                 };
-                if (fmt === 'mc' || fmt === 'speed_round') {
+                if (fmt === 'mc' || fmt === 'speed_round' || fmt === 'horse_race') {
                     q.options = [0,1,2,3].map(i => (document.getElementById(`${prefix}-opt-${i}`)?.value || '').trim());
                     q.correctIndex = Number(document.getElementById(`${prefix}-cor`)?.value) || 0;
-                    if (fmt === 'mc') {
-                        q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
-                        q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
-                        q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
-                        if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
-                    } else {
-                        q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0);
-                        q.speedFallback = Number(document.getElementById(`${prefix}-spfb`)?.value) || 10;
-                    }
+                    if (fmt === 'mc') { q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim(); q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim(); q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim(); if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix]; }
+                    else if (fmt === 'speed_round') { q.speedPoints = (document.getElementById(`${prefix}-sp`)?.value || '100,75,50,25').split(',').map(x => Number(x.trim()) || 0); q.speedFallback = Number(document.getElementById(`${prefix}-spfb`)?.value) || 10; }
                 } else if (fmt === 'slider' || fmt === 'slider_steal') {
-                    q.sliderAnswer = Number(document.getElementById(`${prefix}-sl-ans`)?.value) || 50;
-                    q.sliderMin = Number(document.getElementById(`${prefix}-sl-min`)?.value) || 0;
-                    q.sliderMax = Number(document.getElementById(`${prefix}-sl-max`)?.value) || 100;
-                    q.sliderStep = Number(document.getElementById(`${prefix}-sl-step`)?.value) || 1;
-                    if (fmt === 'slider_steal') {
-                        q.stealPoints = Number(document.getElementById(`${prefix}-sl-steal`)?.value) || 50;
-                        q.stealMode = document.getElementById(`${prefix}-sl-mode`)?.value || 'closest';
-                    }
+                    q.sliderAnswer = Number(document.getElementById(`${prefix}-sl-ans`)?.value) || 50; q.sliderMin = Number(document.getElementById(`${prefix}-sl-min`)?.value) || 0; q.sliderMax = Number(document.getElementById(`${prefix}-sl-max`)?.value) || 100; q.sliderStep = Number(document.getElementById(`${prefix}-sl-step`)?.value) || 1;
+                    if (fmt === 'slider_steal') { q.stealPoints = Number(document.getElementById(`${prefix}-sl-steal`)?.value) || 50; q.stealMode = document.getElementById(`${prefix}-sl-mode`)?.value || 'closest'; }
                 } else if (fmt === 'order') {
                     q.orderItems = [0,1,2,3].map(i => (document.getElementById(`${prefix}-ord-${i}`)?.value || '').trim()).filter(Boolean);
                     if (q.orderItems.length < 2) { this.showNotice('Vul minimaal 2 items in voor de volgorde.', true); return; }
                 } else if (fmt === 'map_pin') {
-                    q.lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326;
-                    q.lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
-                    q.radiusKm = Number(document.getElementById(`${prefix}-rad`)?.value) || 25;
-                    q.mapMode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
+                    q.lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326; q.lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913; q.radiusKm = Number(document.getElementById(`${prefix}-rad`)?.value) || 25; q.mapMode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
                 } else {
-                    q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim();
-                    q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim();
-                    q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim();
-                    q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim();
-                    if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
+                    q.correctAnswer = (document.getElementById(`${prefix}-open-ans`)?.value || '').trim(); q.mediaUrl = (document.getElementById(`${prefix}-vid`)?.value || '').trim(); q.mediaStart = (document.getElementById(`${prefix}-vid-start`)?.value || '').trim(); q.mediaEnd = (document.getElementById(`${prefix}-vid-end`)?.value || '').trim(); if (this._prefixUploads[prefix]) q.mediaUpload = this._prefixUploads[prefix];
                 }
                 delete this._prefixUploads[prefix];
                 const idx = quiz.questions.findIndex(x => x.id === q.id);
                 if (idx >= 0) quiz.questions[idx] = q; else quiz.questions.push(q);
                 this.saveQuizzes(); this.showView('dashboard');
             },
-
             renderMediaPlayerHtml(q) {
-                const url = String(q?.mediaUrl || '').trim();
-                const upload = String(q?.mediaUpload || '').trim();
-                const startSec = this.parseTimeToSec(q?.mediaStart);
-                const endSec = this.parseTimeToSec(q?.mediaEnd);
-
+                const url = String(q?.mediaUrl || '').trim(); const upload = String(q?.mediaUpload || '').trim();
+                const startSec = this.parseTimeToSec(q?.mediaStart); const endSec = this.parseTimeToSec(q?.mediaEnd);
                 if (url) {
                     const yt = this.parseYouTubeInfo(url);
                     if (yt) {
@@ -1236,50 +1350,33 @@
                         const effectiveStart = startSec ?? yt.urlStart;
                         if (effectiveStart !== null && effectiveStart > 0) params.set('start', String(effectiveStart));
                         if (endSec !== null && endSec > 0) params.set('end', String(endSec));
-                        const clipLabel = (effectiveStart || endSec)
-                            ? `<div class="text-xs font-bold text-indigo-950 bg-indigo-100 border-b-2 border-gray-900 px-3 py-1.5 font-num">Sectie: ${effectiveStart ?? 0}s${endSec ? ` → ${endSec}s` : ''}</div>`
-                            : '';
-                        return `
-                            <div class="rounded-2xl overflow-hidden border-2 border-gray-900 bg-black">
-                                ${clipLabel}
-                                <div class="aspect-video w-full">
-                                    <iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.videoId)}?${params.toString()}"
-                                            class="w-full h-full"
-                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                            allowfullscreen></iframe>
-                                </div>
-                            </div>`;
+                        const clipLabel = (effectiveStart || endSec) ? `<div class="text-xs font-bold text-indigo-950 bg-indigo-100 border-b-2 border-gray-900 px-3 py-1.5 font-num">Sectie: ${effectiveStart ?? 0}s${endSec ? ` → ${endSec}s` : ''}</div>` : '';
+                        return `<div class="rounded-2xl overflow-hidden border-2 border-gray-900 bg-black">${clipLabel}<div class="aspect-video w-full"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.videoId)}?${params.toString()}" class="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>`;
                     }
                     const fragment = (startSec || endSec) ? `#t=${startSec ?? 0}${endSec ? `,${endSec}` : ''}` : '';
                     return `<video src="${this.escapeHtml(url + fragment)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
                 }
-                if (upload) {
-                    return `<video src="${this.escapeHtml(upload)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
-                }
+                if (upload) return `<video src="${this.escapeHtml(upload)}" controls class="w-full max-h-72 rounded-2xl border-2 border-gray-900 bg-black"></video>`;
                 return '';
             },
-
             startLiveLobby(quizId) {
                 if (this.roomCode) { this.broadcastToPlayers({ type: 'room_closed', roomCode: this.roomCode }); try { this.peer?.destroy(); this.channel?.close(); } catch (e) {} }
                 if (quizId) this.activeQuizId = quizId;
                 this.roomCode = String(Math.floor(100000 + Math.random() * 900000));
                 this.players = []; this.peerConns = []; this.liveStarted = false; this.answerRevealed = false; this.currentQuestionIndex = 0;
                 this._scoredQuestions = new Set(); this._stealUsedQuestions = new Set();
+                this._raceState = { positions: {}, finishOrder: [], finished: false, awarded: false, customPayouts: {}, finalPayouts: [] };
                 this.saveHostSession();
                 document.getElementById('lobby-room-code').textContent = this.roomCode;
                 document.getElementById('lobby-qr-url').value = window.location.href.split('?')[0] + '?code=' + this.roomCode;
                 this.initHostNetwork(); this.renderLobbyPlayers(); this.renderLobbyQR(); this.showView('host-lobby');
             },
-            renderLobbyQR() {
-                const box = document.getElementById('lobby-qr-box'); const url = document.getElementById('lobby-qr-url')?.value.trim();
-                if (!box) return; box.innerHTML = ''; if (url && typeof QRCode !== 'undefined') new QRCode(box, { text: url, width: 160, height: 160 });
-            },
+            renderLobbyQR() { const box = document.getElementById('lobby-qr-box'); const url = document.getElementById('lobby-qr-url')?.value.trim(); if (!box) return; box.innerHTML = ''; if (url && typeof QRCode !== 'undefined') new QRCode(box, { text: url, width: 160, height: 160 }); },
             initHostNetwork() {
                 try { this.channel?.close(); this.channel = new BroadcastChannel('gameshow_' + this.roomCode); this.channel.onmessage = e => this.handleHostIncoming(e.data, null); } catch (e) {}
                 if (typeof Peer !== 'undefined') {
                     try {
-                        this.peer?.destroy();
-                        this.peer = new Peer('gameshow-' + this.roomCode, PEER_CONFIG);
+                        this.peer?.destroy(); this.peer = new Peer('gameshow-' + this.roomCode, PEER_CONFIG);
                         this.peer.on('connection', conn => {
                             if (!this.peerConns.includes(conn)) this.peerConns.push(conn);
                             conn.on('data', d => this.handleHostIncoming(d, conn));
@@ -1295,15 +1392,10 @@
                     const pid = msg.playerId || ('p_' + Date.now());
                     let p = this.players.find(x => x.id === pid);
                     const assignedColor = p?.color || this.pickNextUniqueColor(pid, this.players.length);
-                    if (!p) {
-                        p = { id: pid, name: (msg.name || 'Speler').trim(), color: assignedColor, score: 0, answer: null, answeredAt: 0, answerSeq: 0 };
-                        this.players.push(p);
-                    } else {
-                        p.name = (msg.name || p.name).trim();
-                        if (!p.color) p.color = assignedColor;
-                    }
-                    this.saveHostSession(); this.renderLobbyPlayers(); this.renderLeaderboard();
-                    const ack = { type: 'joined_ack', playerId: p.id, color: p.color, players: this.players, started: this.liveStarted };
+                    if (!p) { p = { id: pid, name: (msg.name || 'Speler').trim(), color: assignedColor, score: 0, answer: null, answeredAt: 0, answerSeq: 0 }; this.players.push(p); }
+                    else { p.name = (msg.name || p.name).trim(); if (!p.color) p.color = assignedColor; }
+                    this.ensureRaceState(); this.saveHostSession(); this.renderLobbyPlayers(); this.renderLeaderboard();
+                    const ack = { type: 'joined_ack', playerId: p.id, color: p.color, players: this.players, started: this.liveStarted, raceState: this._raceState };
                     if (sourceConn?.open) { try { sourceConn.send(ack); } catch (e) {} }
                     if (this.channel) { try { this.channel.postMessage(ack); } catch (e) {} }
                     if (this.liveStarted) this.sendCurrentQuestionTo(sourceConn);
@@ -1313,19 +1405,14 @@
                     const p = this.players.find(x => x.id === msg.playerId);
                     if (p) { p.answer = msg.value; p.answeredAt = Date.now(); p.answerSeq = ++this._answerSeqCounter; this.saveHostSession(); this.renderHostGame(); }
                 } else if (msg.type === 'steal_target') {
-                    const quiz = this.getActiveQuiz(); const q = quiz?.questions?.[this.currentQuestionIndex];
-                    const qKey = `${this.currentQuestionIndex}_${q?.id}`;
+                    const quiz = this.getActiveQuiz(); const q = quiz?.questions?.[this.currentQuestionIndex]; const qKey = `${this.currentQuestionIndex}_${q?.id}`;
                     if (!q || this._stealUsedQuestions.has(qKey)) return;
-                    const victim = this.players.find(x => x.id === msg.victimId);
-                    const thief = this.players.find(x => x.id === msg.playerId) || this.players.find(x => x.name === msg.playerName);
+                    const victim = this.players.find(x => x.id === msg.victimId); const thief = this.players.find(x => x.id === msg.playerId) || this.players.find(x => x.name === msg.playerName);
                     if (!victim || !thief || victim.id === thief.id) return;
                     const pts = Math.abs(Number(q.stealPoints) || 50);
-                    victim.score = (Number(victim.score) || 0) - pts;
-                    thief.score = (Number(thief.score) || 0) + pts;
-                    this._stealUsedQuestions.add(qKey);
-                    this.saveHostSession(); this.renderHostGame(); this.renderLeaderboard();
-                    this.broadcastToPlayers({ type: 'score_update', players: this.players });
-                    this.triggerStealSplash(victim.name, pts, victim.id);
+                    victim.score = (Number(victim.score) || 0) - pts; thief.score = (Number(thief.score) || 0) + pts;
+                    this._stealUsedQuestions.add(qKey); this.saveHostSession(); this.renderHostGame(); this.renderLeaderboard();
+                    this.broadcastToPlayers({ type: 'score_update', players: this.players }); this.triggerStealSplash(victim.name, pts, victim.id);
                 }
             },
             removePlayer(id) { this.players = this.players.filter(p => p.id !== id); this.saveHostSession(); this.broadcastToPlayers({ type: 'kicked', playerId: id }); this.renderLobbyPlayers(); this.renderLeaderboard(); },
@@ -1344,17 +1431,16 @@
             sanitizeQuestionForPlayer(q) { const c = { ...q }; if (c.mediaUpload && c.mediaUpload.length > 1800000) delete c.mediaUpload; return c; },
             sendCurrentQuestionTo(conn) {
                 const q = this.getActiveQuiz()?.questions?.[this.currentQuestionIndex]; if (!q) return;
-                const payload = { type: 'question', started: true, index: this.currentQuestionIndex, question: this.sanitizeQuestionForPlayer(q), revealed: this.answerRevealed, players: this.players };
+                this.ensureRaceState();
+                const payload = { type: 'question', started: true, index: this.currentQuestionIndex, question: this.sanitizeQuestionForPlayer(q), revealed: this.answerRevealed, players: this.players, raceState: this._raceState };
                 if (conn?.open) { try { conn.send(payload); } catch (e) {} }
                 this.broadcastToPlayers(payload);
             },
             broadcastCurrentQuestion() { this.sendCurrentQuestionTo(null); },
             startHostTimer(q) {
-                clearInterval(this._hostTimerInterval);
-                const badge = document.getElementById('hg-timer-badge');
+                clearInterval(this._hostTimerInterval); const badge = document.getElementById('hg-timer-badge');
                 if (!q?.timerEnabled) { badge?.classList.add('hidden'); return; }
-                let t = Math.max(5, Number(q.timerSec) || 30);
-                badge.textContent = `${t}s`; badge.classList.remove('hidden');
+                let t = Math.max(5, Number(q.timerSec) || 30); badge.textContent = `${t}s`; badge.classList.remove('hidden');
                 this._hostTimerInterval = setInterval(() => { t--; badge.textContent = `${Math.max(0, t)}s`; if (t <= 0) clearInterval(this._hostTimerInterval); }, 1000);
             },
             startGame() {
@@ -1362,7 +1448,7 @@
                 this.currentQuestionIndex = 0; this.answerRevealed = false; this.liveStarted = true;
                 this._scoredQuestions = new Set(); this._stealUsedQuestions = new Set(); this._answerSeqCounter = 0;
                 this.players.forEach(p => { p.answer = null; p.answeredAt = 0; p.answerSeq = 0; });
-                this.saveHostSession(); this.showView('host-game'); this.startHostTimer(quiz.questions[0]); this.broadcastCurrentQuestion();
+                this.ensureRaceState(); this.saveHostSession(); this.showView('host-game'); this.startHostTimer(quiz.questions[0]); this.broadcastCurrentQuestion();
             },
             nextQuestion() {
                 const quiz = this.getActiveQuiz();
@@ -1384,10 +1470,7 @@
                 const target = Number(q.sliderAnswer ?? 50);
                 const candidates = this.players.filter(p => p.answer !== null && p.answer !== undefined && String(p.answer).trim() !== '');
                 if (!candidates.length) return null;
-                if (q.stealMode === 'exact') {
-                    const exacts = candidates.filter(p => Number(p.answer) === target).sort((a, b) => this.compareAnswerOrder(a, b));
-                    return exacts[0] || null;
-                }
+                if (q.stealMode === 'exact') { const exacts = candidates.filter(p => Number(p.answer) === target).sort((a, b) => this.compareAnswerOrder(a, b)); return exacts[0] || null; }
                 candidates.sort((a, b) => (Math.abs(Number(a.answer) - target) - Math.abs(Number(b.answer) - target)) || this.compareAnswerOrder(a, b));
                 return candidates[0] || null;
             },
@@ -1398,62 +1481,61 @@
                 const qKey = `${this.currentQuestionIndex}_${q.id}`;
                 let stealWinner = null;
                 if (this.answerRevealed && !this._scoredQuestions.has(qKey)) {
-                    const pts = Number(q.points) || 100;
-                    let awarded = false;
-                    if (q.format === 'slider_steal') stealWinner = this.computeStealWinner(q);
-                    else if (q.format === 'speed_round') {
+                    if (q.format === 'horse_race') {
                         const correctOpt = String((q.options || [])[Number(q.correctIndex) || 0] || '').trim().toLowerCase();
-                        const tiers = Array.isArray(q.speedPoints) && q.speedPoints.length ? q.speedPoints : [100, 75, 50, 25];
-                        const fallback = Number(q.speedFallback ?? 10);
-                        this.players.filter(p => p.answer !== null && String(p.answer).trim().toLowerCase() === correctOpt)
-                            .sort((a, b) => this.compareAnswerOrder(a, b))
-                            .forEach((p, idx) => { p.score = (Number(p.score) || 0) + (idx < tiers.length ? Number(tiers[idx]) : fallback); awarded = true; });
-                    } else if (q.format === 'order' && Array.isArray(q.orderItems)) {
-                        const exp = JSON.stringify(q.orderItems);
-                        this.players.forEach(p => { if (p.answer && JSON.stringify(p.answer) === exp) { p.score = (p.score || 0) + pts; awarded = true; } });
-                    } else if (q.format === 'map_pin' && q.mapMode === 'closest') {
-                        const tLat = Number(q.lat ?? 52.1326), tLng = Number(q.lng ?? 5.2913);
-                        let best = Infinity, winners = [];
                         this.players.forEach(p => {
-                            const c = this.parseLatLng(p.answer); if (!c) return;
-                            const d = this.haversineKm(c.lat, c.lng, tLat, tLng);
-                            if (d < best) { best = d; winners = [p]; } else if (Math.abs(d - best) < 0.001) winners.push(p);
-                        });
-                        winners.forEach(w => { w.score = (Number(w.score) || 0) + pts; awarded = true; });
-                    } else {
-                        this.players.forEach(p => {
-                            if (p.answer === null || p.answer === undefined || String(p.answer).trim() === '') return;
-                            let ok = false;
-                            if (q.format === 'mc') ok = String(p.answer).toLowerCase() === String((q.options||[])[q.correctIndex||0]||'').toLowerCase();
-                            else if (q.format === 'slider') ok = Number(p.answer) === Number(q.sliderAnswer);
-                            else if (q.format === 'open' && q.correctAnswer) ok = String(p.answer).trim().toLowerCase() === String(q.correctAnswer).trim().toLowerCase();
-                            else if (q.format === 'map_pin') {
-                                const c = this.parseLatLng(p.answer);
-                                if (c) ok = this.haversineKm(c.lat, c.lng, Number(q.lat ?? 52.1326), Number(q.lng ?? 5.2913)) <= Number(q.radiusKm ?? 25);
+                            if (p.answer !== null && String(p.answer).trim().toLowerCase() === correctOpt) {
+                                this.advanceRacePlayer(p.id, 1);
                             }
-                            if (ok) { p.score = (Number(p.score) || 0) + pts; awarded = true; }
                         });
+                        this._scoredQuestions.add(qKey);
+                    } else {
+                        const pts = Number(q.points) || 100;
+                        let awarded = false;
+                        if (q.format === 'slider_steal') stealWinner = this.computeStealWinner(q);
+                        else if (q.format === 'speed_round') {
+                            const correctOpt = String((q.options || [])[Number(q.correctIndex) || 0] || '').trim().toLowerCase();
+                            const tiers = Array.isArray(q.speedPoints) && q.speedPoints.length ? q.speedPoints : [100, 75, 50, 25];
+                            const fallback = Number(q.speedFallback ?? 10);
+                            this.players.filter(p => p.answer !== null && String(p.answer).trim().toLowerCase() === correctOpt).sort((a, b) => this.compareAnswerOrder(a, b))
+                                .forEach((p, idx) => { p.score = (Number(p.score) || 0) + (idx < tiers.length ? Number(tiers[idx]) : fallback); awarded = true; });
+                        } else if (q.format === 'order' && Array.isArray(q.orderItems)) {
+                            const exp = JSON.stringify(q.orderItems);
+                            this.players.forEach(p => { if (p.answer && JSON.stringify(p.answer) === exp) { p.score = (p.score || 0) + pts; awarded = true; } });
+                        } else if (q.format === 'map_pin' && q.mapMode === 'closest') {
+                            const tLat = Number(q.lat ?? 52.1326), tLng = Number(q.lng ?? 5.2913);
+                            let best = Infinity, winners = [];
+                            this.players.forEach(p => { const c = this.parseLatLng(p.answer); if (!c) return; const d = this.haversineKm(c.lat, c.lng, tLat, tLng); if (d < best) { best = d; winners = [p]; } else if (Math.abs(d - best) < 0.001) winners.push(p); });
+                            winners.forEach(w => { w.score = (Number(w.score) || 0) + pts; awarded = true; });
+                        } else {
+                            this.players.forEach(p => {
+                                if (p.answer === null || p.answer === undefined || String(p.answer).trim() === '') return;
+                                let ok = false;
+                                if (q.format === 'mc') ok = String(p.answer).toLowerCase() === String((q.options||[])[q.correctIndex||0]||'').toLowerCase();
+                                else if (q.format === 'slider') ok = Number(p.answer) === Number(q.sliderAnswer);
+                                else if (q.format === 'open' && q.correctAnswer) ok = String(p.answer).trim().toLowerCase() === String(q.correctAnswer).trim().toLowerCase();
+                                else if (q.format === 'map_pin') { const c = this.parseLatLng(p.answer); if (c) ok = this.haversineKm(c.lat, c.lng, Number(q.lat ?? 52.1326), Number(q.lng ?? 5.2913)) <= Number(q.radiusKm ?? 25); }
+                                if (ok) { p.score = (Number(p.score) || 0) + pts; awarded = true; }
+                            });
+                        }
+                        if (awarded || stealWinner) this._scoredQuestions.add(qKey);
                     }
-                    if (awarded || stealWinner) this._scoredQuestions.add(qKey);
                 }
                 this.saveHostSession(); this.renderHostGame(); this.renderLeaderboard();
                 this.broadcastToPlayers({
-                    type: 'reveal_update', revealed: this.answerRevealed,
-                    question: this.sanitizeQuestionForPlayer(q), players: this.players,
+                    type: 'reveal_update', revealed: this.answerRevealed, question: this.sanitizeQuestionForPlayer(q),
+                    players: this.players, raceState: this._raceState,
                     stealWinnerId: stealWinner?.id || null, stealWinnerName: stealWinner?.name || null,
                     stealPoints: Number(q?.stealPoints) || 50, stealUsed: this._stealUsedQuestions.has(qKey)
                 });
             },
-
             adjustScore(id, delta) { const p = this.players.find(x => x.id === id); if (!p) return; p.score = (p.score || 0) + Number(delta); this.saveHostSession(); this.renderHostGame(); this.renderLeaderboard(); this.broadcastToPlayers({ type: 'score_update', players: this.players }); },
-
             renderHostGame() {
                 const quiz = this.getActiveQuiz(); const q = quiz?.questions?.[this.currentQuestionIndex]; if (!q) return;
                 document.getElementById('hg-round').textContent = q.round || 'Vraagronde';
                 document.getElementById('hg-progress').textContent = `Vraag ${this.currentQuestionIndex + 1}/${quiz.questions.length}`;
                 document.getElementById('hg-question-text').textContent = q.text;
-                const mediaBox = document.getElementById('hg-media-box');
-                const mediaHtml = this.renderMediaPlayerHtml(q);
+                const mediaBox = document.getElementById('hg-media-box'); const mediaHtml = this.renderMediaPlayerHtml(q);
                 mediaBox.innerHTML = mediaHtml; mediaBox.classList.toggle('hidden', !mediaHtml);
                 const revBanner = document.getElementById('hg-reveal-banner');
                 if (this.answerRevealed) {
@@ -1466,12 +1548,21 @@
                 if (q.format === 'order') {
                     const items = this.answerRevealed ? (q.orderItems || []) : [...(q.orderItems || [])].sort((a, b) => a.localeCompare(b));
                     body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${items.map((item, i) => `<div class="p-4 rounded-2xl border-[3px] border-gray-900 flex items-center gap-3 ${this.answerRevealed ? 'bg-emerald-300' : 'bg-yellow-200'}"><span class="w-9 h-9 rounded-xl bg-white border-2 border-gray-900 font-num flex items-center justify-center">${this.answerRevealed ? i + 1 : '?'}</span><span class="font-bold text-lg">${this.escapeHtml(item)}</span></div>`).join('')}</div>`;
-                } else if (q.format === 'mc' || q.format === 'speed_round') {
+                } else if (q.format === 'mc' || q.format === 'speed_round' || q.format === 'horse_race') {
                     body.innerHTML = `<div class="grid sm:grid-cols-2 gap-3">${(q.options||[]).map((o, i) => `<div class="p-4 rounded-2xl border-[3px] border-gray-900 font-show text-2xl ${this.answerRevealed && i === (q.correctIndex||0) ? 'bg-emerald-400' : 'bg-yellow-300'}">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</div>`).join('')}</div>`;
                 } else if (q.format === 'map_pin') {
                     body.innerHTML = `<div id="hg-reveal-map" class="relative z-0 isolate overflow-hidden w-full h-80 sm:h-96 rounded-2xl border-[3px] border-gray-900 bg-sky-100"></div>`;
                     setTimeout(() => this.initHostRevealMap(q), 80);
                 } else body.innerHTML = '';
+
+                const raceSec = document.getElementById('hg-race-section');
+                if (q.format === 'horse_race' || this._raceState?.finished || Object.keys(this._raceState?.positions || {}).length > 0) {
+                    raceSec.innerHTML = this.renderRaceTrackHtml(true);
+                    raceSec.classList.remove('hidden');
+                } else {
+                    raceSec.innerHTML = '';
+                    raceSec.classList.add('hidden');
+                }
 
                 document.getElementById('hg-answers-list').innerHTML = this.players.map((p, i) => {
                     const c = this.getPlayerColor(p, i);
@@ -1490,17 +1581,14 @@
                         </div>`;
                 }).join('');
             },
-
             getSavedPlayerSession() { try { return JSON.parse(sessionStorage.getItem('gameshow_player_session') || localStorage.getItem('gameshow_player_session') || 'null'); } catch (e) { return null; } },
             savePlayerState() {
                 if (!this.roomCode) return;
                 const payload = JSON.stringify({
                     index: this.currentQuestionIndex, question: this._lastPlayerQuestion || null,
-                    revealed: this._lastPlayerRevealed || false, players: this.players || [],
-                    lastAnswer: this._lastPlayerAnswer ?? null,
-                    stealEligiblePlayerId: this._stealEligiblePlayerId || null,
-                    stealPointsForQuestion: this._stealPointsForQuestion || 0,
-                    stealSelectedVictimId: this._stealSelectedVictimId || null
+                    revealed: this._lastPlayerRevealed || false, players: this.players || [], raceState: this._raceState,
+                    lastAnswer: this._lastPlayerAnswer ?? null, stealEligiblePlayerId: this._stealEligiblePlayerId || null,
+                    stealPointsForQuestion: this._stealPointsForQuestion || 0, stealSelectedVictimId: this._stealSelectedVictimId || null
                 });
                 try { sessionStorage.setItem('gameshow_player_state_' + this.roomCode, payload); localStorage.setItem('gameshow_player_state_' + this.roomCode, payload); } catch (e) {}
             },
@@ -1508,12 +1596,10 @@
                 try {
                     const st = JSON.parse(sessionStorage.getItem('gameshow_player_state_' + code) || localStorage.getItem('gameshow_player_state_' + code) || 'null');
                     if (!st?.question) return false;
-                    this.currentQuestionIndex = Number(st.index) || 0;
-                    this._lastPlayerQuestion = st.question; this._lastPlayerRevealed = Boolean(st.revealed);
-                    this._lastPlayerAnswer = st.lastAnswer ?? null;
-                    this._stealEligiblePlayerId = st.stealEligiblePlayerId || null;
-                    this._stealPointsForQuestion = Number(st.stealPointsForQuestion) || 0;
-                    this._stealSelectedVictimId = st.stealSelectedVictimId || null;
+                    this.currentQuestionIndex = Number(st.index) || 0; this._lastPlayerQuestion = st.question; this._lastPlayerRevealed = Boolean(st.revealed);
+                    this._lastPlayerAnswer = st.lastAnswer ?? null; this._stealEligiblePlayerId = st.stealEligiblePlayerId || null;
+                    this._stealPointsForQuestion = Number(st.stealPointsForQuestion) || 0; this._stealSelectedVictimId = st.stealSelectedVictimId || null;
+                    if (st.raceState) this._raceState = { ...this._raceState, ...st.raceState };
                     if (Array.isArray(st.players)) { this.players = st.players; this.renderLeaderboard(); }
                     if (st.revealed) this.renderPlayerReveal(st.question, Boolean(this._stealSelectedVictimId));
                     else this.renderPlayerQuestion(st.question);
@@ -1521,59 +1607,29 @@
                 } catch (e) { return false; }
             },
             setPlayerConnectionStatus(text, isConnected = false) {
-                const el = document.getElementById('pg-conn-status');
-                if (!el) return;
-                if (isConnected) {
-                    el.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-800 mr-1.5"></i>${this.escapeHtml(text)}`;
-                    el.className = 'inline-flex items-center px-4 py-1.5 rounded-full border-2 border-gray-900 bg-emerald-300 text-emerald-950 text-sm font-bold shadow-[2px_2px_0_#111827]';
-                } else {
-                    el.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>${this.escapeHtml(text)}`;
-                    el.className = 'inline-flex items-center px-4 py-1.5 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold';
-                }
+                const el = document.getElementById('pg-conn-status'); if (!el) return;
+                if (isConnected) { el.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-800 mr-1.5"></i>${this.escapeHtml(text)}`; el.className = 'inline-flex items-center px-4 py-1.5 rounded-full border-2 border-gray-900 bg-emerald-300 text-emerald-950 text-sm font-bold shadow-[2px_2px_0_#111827]'; }
+                else { el.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>${this.escapeHtml(text)}`; el.className = 'inline-flex items-center px-4 py-1.5 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold'; }
             },
             joinAsPlayer() {
-                const code = (document.getElementById('join-code')?.value || '').replace(/\D/g, '').trim();
-                const name = (document.getElementById('join-name')?.value || '').trim();
+                const code = (document.getElementById('join-code')?.value || '').replace(/\D/g, '').trim(); const name = (document.getElementById('join-name')?.value || '').trim();
                 if (!code || !name) return;
                 const existing = this.getSavedPlayerSession();
                 const pid = (existing?.code === code && existing?.playerId) ? existing.playerId : ('p_' + Date.now());
                 const color = (existing?.code === code && existing?.color) ? existing.color : PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)].hex;
                 const raw = JSON.stringify({ code, playerId: pid, name, color });
                 try { sessionStorage.setItem('gameshow_player_session', raw); localStorage.setItem('gameshow_player_session', raw); } catch (e) {}
-                try {
-                    const u = new URL(window.location.href);
-                    u.searchParams.set('code', code); u.searchParams.set('pid', pid); u.searchParams.set('name', name);
-                    history.replaceState(null, '', u.toString());
-                } catch (e) {}
+                try { const u = new URL(window.location.href); u.searchParams.set('code', code); u.searchParams.set('pid', pid); u.searchParams.set('name', name); history.replaceState(null, '', u.toString()); } catch (e) {}
                 this.rejoinAsPlayer(code, pid, name, color);
             },
             rejoinAsPlayer(code, pid, name, color = null) {
-                this.roomCode = code; this.playerId = pid; this.playerName = name;
-                this.playerColor = color || this.playerColor || PLAYER_COLORS[0].hex;
-                this._lastRenderedQKey = null;
+                this.roomCode = code; this.playerId = pid; this.playerName = name; this.playerColor = color || this.playerColor || PLAYER_COLORS[0].hex; this._lastRenderedQKey = null;
                 document.getElementById('pg-room-badge').textContent = 'Kamer ' + code;
-                const nameEl = document.getElementById('pg-player-name-text');
-                const badgeEl = document.getElementById('pg-player-badge');
-                if (nameEl) nameEl.textContent = name;
-                if (badgeEl) badgeEl.style.background = this.playerColor;
+                const nameEl = document.getElementById('pg-player-name-text'); const badgeEl = document.getElementById('pg-player-badge');
+                if (nameEl) nameEl.textContent = name; if (badgeEl) badgeEl.style.background = this.playerColor;
                 this.showView('player-game');
                 if (!this.restorePlayerState(code)) {
-                    document.getElementById('pg-content').innerHTML = `
-                        <div class="text-center py-6 space-y-5">
-                            <div class="text-3xl font-show text-orange-600">Je zit in de wachtruimte!</div>
-                            <div>
-                                <span id="pg-conn-status" class="inline-flex items-center px-4 py-1.5 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold">
-                                    <i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Verbinden met de lobby...
-                                </span>
-                            </div>
-                            <div class="relative mx-auto w-[224px] h-24 flex items-center justify-between px-2 pt-2">
-                                <div class="w-11 h-11 rounded-2xl bg-amber-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></div>
-                                <div class="w-11 h-11 rounded-2xl bg-cyan-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-sliders"></i></div>
-                                <div class="w-11 h-11 rounded-2xl bg-sky-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></div>
-                                <div class="w-11 h-11 rounded-2xl bg-rose-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></div>
-                                <div class="animate-scan-formats pointer-events-none absolute left-0 top-3 text-4xl text-orange-600"><i class="fa-solid fa-magnifying-glass"></i></div>
-                            </div>
-                        </div>`;
+                    document.getElementById('pg-content').innerHTML = `<div class="text-center py-6 space-y-5"><div class="text-3xl font-show text-orange-600">Je zit in de wachtruimte!</div><div><span id="pg-conn-status" class="inline-flex items-center px-4 py-1.5 rounded-full border-2 border-gray-900 bg-amber-200 text-gray-900 text-xs font-bold"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Verbinden met de lobby...</span></div><div class="relative mx-auto w-[224px] h-24 flex items-center justify-between px-2 pt-2"><div class="w-11 h-11 rounded-2xl bg-amber-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></div><div class="w-11 h-11 rounded-2xl bg-cyan-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-sliders"></i></div><div class="w-11 h-11 rounded-2xl bg-sky-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-location-dot"></i></div><div class="w-11 h-11 rounded-2xl bg-rose-200 border-2 border-gray-900 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></div><div class="animate-scan-formats pointer-events-none absolute left-0 top-3 text-4xl text-orange-600"><i class="fa-solid fa-magnifying-glass"></i></div></div></div>`;
                 }
                 const joinMsg = { type: 'join', playerId: pid, name, color: this.playerColor };
                 try { this.channel?.close(); this.channel = new BroadcastChannel('gameshow_' + code); this.channel.onmessage = e => this.handlePlayerMessage(e.data); this.channel.postMessage(joinMsg); } catch (e) {}
@@ -1581,99 +1637,64 @@
                     try {
                         const openConn = () => {
                             if (this.playerConn?.open) { this.playerConn.send(joinMsg); this.playerConn.send({ type: 'request_sync', playerId: pid, name }); return; }
-                            const conn = this.peer.connect('gameshow-' + code, { reliable: true });
-                            this.playerConn = conn;
+                            const conn = this.peer.connect('gameshow-' + code, { reliable: true }); this.playerConn = conn;
                             conn.on('open', () => { conn.send(joinMsg); conn.send({ type: 'request_sync', playerId: pid, name }); });
                             conn.on('data', d => this.handlePlayerMessage(d));
                         };
                         if (this.peer && !this.peer.destroyed && this.peer.open) openConn();
-                        else {
-                            if (this.peer?.disconnected && !this.peer?.destroyed) { try { this.peer.reconnect(); } catch (e) {} }
-                            else { this.peer?.destroy(); this.peer = new Peer(PEER_CONFIG); }
-                            this.peer.off?.('open');
-                            this.peer.on('open', openConn);
-                        }
+                        else { if (this.peer?.disconnected && !this.peer?.destroyed) { try { this.peer.reconnect(); } catch (e) {} } else { this.peer?.destroy(); this.peer = new Peer(PEER_CONFIG); } this.peer.off?.('open'); this.peer.on('open', openConn); }
                     } catch (e) {}
                 }
             },
-            sendPlayerSync() {
-                const m = { type: 'request_sync', playerId: this.playerId, name: this.playerName };
-                try { this.channel?.postMessage(m); } catch (e) {}
-                if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
-            },
+            sendPlayerSync() { const m = { type: 'request_sync', playerId: this.playerId, name: this.playerName }; try { this.channel?.postMessage(m); } catch (e) {} if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} } },
             handlePlayerMessage(msg) {
                 if (!msg?.type) return;
                 if (msg.type === 'kicked' && msg.playerId === this.playerId) {
-                    const oldCode = this.roomCode;
-                    clearInterval(this._playerTimerInterval);
-                    try {
-                        sessionStorage.removeItem('gameshow_player_session'); localStorage.removeItem('gameshow_player_session');
-                        if (oldCode) { sessionStorage.removeItem('gameshow_player_state_' + oldCode); localStorage.removeItem('gameshow_player_state_' + oldCode); }
-                        history.replaceState(null, '', window.location.href.split('?')[0]);
-                    } catch (e) {}
+                    const oldCode = this.roomCode; clearInterval(this._playerTimerInterval);
+                    try { sessionStorage.removeItem('gameshow_player_session'); localStorage.removeItem('gameshow_player_session'); if (oldCode) { sessionStorage.removeItem('gameshow_player_state_' + oldCode); localStorage.removeItem('gameshow_player_state_' + oldCode); } history.replaceState(null, '', window.location.href.split('?')[0]); } catch (e) {}
                     try { this.playerConn?.close(); } catch (e) {}
-                    this.playerConn = null; this.roomCode = null; this.players = [];
-                    this._lastRenderedQKey = null; this._lastPlayerQuestion = null; this._lastPlayerRevealed = false; this._lastPlayerAnswer = null;
+                    this.playerConn = null; this.roomCode = null; this.players = []; this._lastRenderedQKey = null; this._lastPlayerQuestion = null; this._lastPlayerRevealed = false; this._lastPlayerAnswer = null;
                     this.showView('player-join'); this.showNotice('Je bent uit de lobby verwijderd.', true); return;
                 }
                 if (msg.type === 'room_closed') {
                     const oldCode = this.roomCode;
-                    try {
-                        sessionStorage.removeItem('gameshow_player_session'); localStorage.removeItem('gameshow_player_session');
-                        if (oldCode) { sessionStorage.removeItem('gameshow_player_state_' + oldCode); localStorage.removeItem('gameshow_player_state_' + oldCode); }
-                        history.replaceState(null, '', window.location.href.split('?')[0]);
-                    } catch (e) {}
+                    try { sessionStorage.removeItem('gameshow_player_session'); localStorage.removeItem('gameshow_player_session'); if (oldCode) { sessionStorage.removeItem('gameshow_player_state_' + oldCode); localStorage.removeItem('gameshow_player_state_' + oldCode); } history.replaceState(null, '', window.location.href.split('?')[0]); } catch (e) {}
                     this.roomCode = null; this.showView('player-join'); this.showNotice('Lobby beëindigd.', true); return;
                 }
-                if (msg.type === 'steal_event') {
-                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
-                    this.playStealSequence(msg.victimId, msg.victimName, msg.points);
+                if (msg.type === 'race_update') {
+                    if (msg.raceState) this._raceState = { ...this._raceState, ...msg.raceState };
+                    if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); }
+                    this.savePlayerState();
+                    if (this._lastPlayerRevealed && this._lastPlayerQuestion) this.renderPlayerReveal(this._lastPlayerQuestion, Boolean(this._stealSelectedVictimId));
                     return;
                 }
+                if (msg.type === 'steal_event') { if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); } this.playStealSequence(msg.victimId, msg.victimName, msg.points); return; }
                 if (msg.type === 'joined_ack' && msg.playerId === this.playerId) {
-                    if (msg.color) {
-                        this.playerColor = msg.color;
-                        const badgeEl = document.getElementById('pg-player-badge');
-                        if (badgeEl) badgeEl.style.background = msg.color;
-                        const existing = this.getSavedPlayerSession();
-                        if (existing) {
-                            existing.color = msg.color;
-                            const raw = JSON.stringify(existing);
-                            try { sessionStorage.setItem('gameshow_player_session', raw); localStorage.setItem('gameshow_player_session', raw); } catch (e) {}
-                        }
-                    }
+                    if (msg.color) { this.playerColor = msg.color; const badgeEl = document.getElementById('pg-player-badge'); if (badgeEl) badgeEl.style.background = msg.color; const existing = this.getSavedPlayerSession(); if (existing) { existing.color = msg.color; const raw = JSON.stringify(existing); try { sessionStorage.setItem('gameshow_player_session', raw); localStorage.setItem('gameshow_player_session', raw); } catch (e) {} } }
+                    if (msg.raceState) this._raceState = { ...this._raceState, ...msg.raceState };
                     this.setPlayerConnectionStatus('Verbonden met de lobby!', true);
                     if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); this.savePlayerState(); }
                     if (msg.started) this.sendPlayerSync();
-                }
-                else if (msg.type === 'score_update' && Array.isArray(msg.players)) {
-                    this.players = msg.players;
-                    const me = this.players.find(p => p.id === this.playerId);
-                    if (me?.color) {
-                        this.playerColor = me.color;
-                        const badgeEl = document.getElementById('pg-player-badge');
-                        if (badgeEl) badgeEl.style.background = me.color;
-                    }
-                    this.renderLeaderboard();
-                    this.savePlayerState();
-                }
-                else if (msg.type === 'reveal_update' && msg.question) {
+                } else if (msg.type === 'score_update' && Array.isArray(msg.players)) {
+                    this.players = msg.players; const me = this.players.find(p => p.id === this.playerId);
+                    if (me?.color) { this.playerColor = me.color; const badgeEl = document.getElementById('pg-player-badge'); if (badgeEl) badgeEl.style.background = me.color; }
+                    this.renderLeaderboard(); this.savePlayerState();
+                } else if (msg.type === 'reveal_update' && msg.question) {
                     this._lastPlayerQuestion = msg.question; this._lastPlayerRevealed = Boolean(msg.revealed);
+                    if (msg.raceState) this._raceState = { ...this._raceState, ...msg.raceState };
                     if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); }
                     const byId = msg.stealWinnerId && msg.stealWinnerId === this.playerId;
                     const byName = !byId && msg.stealWinnerName && this.playerName && msg.stealWinnerName.trim().toLowerCase() === this.playerName.trim().toLowerCase();
                     this._stealEligiblePlayerId = (byId || byName) ? this.playerId : (msg.stealWinnerId || null);
-                    this._stealPointsForQuestion = Number(msg.stealPoints) || 50;
-                    this.savePlayerState();
+                    this._stealPointsForQuestion = Number(msg.stealPoints) || 50; this.savePlayerState();
                     if (msg.revealed) this.renderPlayerReveal(msg.question, Boolean(msg.stealUsed));
                 } else if (msg.type === 'question' && msg.question) {
                     this.currentQuestionIndex = Number(msg.index) || 0; this._lastPlayerQuestion = msg.question; this._lastPlayerRevealed = Boolean(msg.revealed);
                     this._stealEligiblePlayerId = null; this._stealSelectedVictimId = null;
+                    if (msg.raceState) this._raceState = { ...this._raceState, ...msg.raceState };
                     if (Array.isArray(msg.players)) { this.players = msg.players; this.renderLeaderboard(); }
                     this.savePlayerState();
-                    const key = `${msg.index}_${msg.question.id}`;
-                    if (this._lastRenderedQKey === key) return;
-                    this._lastRenderedQKey = key;
+                    const key = `${msg.index}_${msg.question.id}`; if (this._lastRenderedQKey === key) return; this._lastRenderedQKey = key;
                     if (msg.revealed) this.renderPlayerReveal(msg.question); else this.renderPlayerQuestion(msg.question);
                 }
             },
@@ -1681,61 +1702,39 @@
                 if (this._playerTimedOut) { this.showNotice('Tijd is om!', true); return; }
                 clearInterval(this._playerTimerInterval); this._lastPlayerAnswer = val; this.savePlayerState();
                 const m = { type: 'answer', playerId: this.playerId, value: val };
-                try { this.channel?.postMessage(m); } catch (e) {}
-                if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
+                try { this.channel?.postMessage(m); } catch (e) {} if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
                 document.getElementById('pg-content').innerHTML = '<div class="text-center py-8 font-show text-3xl text-emerald-700">Antwoord verzonden!</div>';
             },
             submitMcOption(idx) { this.submitPlayerAnswer(this._mcOptionMap[idx]); },
             submitStealTarget(victimId) {
                 if (!victimId || this._stealSelectedVictimId) return;
                 this._stealSelectedVictimId = victimId; this.savePlayerState();
-                const victim = this.players.find(p => p.id === victimId);
-                const victimName = victim?.name || 'TEAM';
-                const pts = Math.abs(Number(this._stealPointsForQuestion) || 50);
+                const victim = this.players.find(p => p.id === victimId); const victimName = victim?.name || 'TEAM'; const pts = Math.abs(Number(this._stealPointsForQuestion) || 50);
                 this.playStealSequence(victimId, victimName, pts);
                 const m = { type: 'steal_target', playerId: this.playerId, playerName: this.playerName, victimId };
-                try { this.channel?.postMessage(m); } catch (e) {}
-                if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
+                try { this.channel?.postMessage(m); } catch (e) {} if (this.playerConn?.open) { try { this.playerConn.send(m); } catch (e) {} }
                 this.showNotice('Steelactie verstuurd!');
             },
             renderPlayerReveal(q, stealUsed = false) {
                 clearInterval(this._playerTimerInterval); document.getElementById('pg-timer-badge')?.classList.add('hidden');
                 const box = document.getElementById('pg-content'); if (!box || !q) return;
-                const rawAns = this._lastPlayerAnswer;
-                const hasAns = rawAns !== null && rawAns !== undefined && String(rawAns).trim() !== '';
+                const rawAns = this._lastPlayerAnswer; const hasAns = rawAns !== null && rawAns !== undefined && String(rawAns).trim() !== '';
                 const myAnsStr = hasAns ? (Array.isArray(rawAns) ? rawAns.join(' → ') : String(rawAns)) : 'Geen antwoord';
                 let correctText = q.format === 'order' ? (q.orderItems||[]).join(' → ') : String(q.sliderAnswer ?? q.correctAnswer ?? (q.options||[])[q.correctIndex||0] ?? '');
                 let isCorrect = null, mapDistNote = '';
-                if (q.format === 'mc' || q.format === 'speed_round') isCorrect = hasAns && myAnsStr.toLowerCase() === String((q.options||[])[q.correctIndex||0]||'').toLowerCase();
+                if (q.format === 'mc' || q.format === 'speed_round' || q.format === 'horse_race') isCorrect = hasAns && myAnsStr.toLowerCase() === String((q.options||[])[q.correctIndex||0]||'').toLowerCase();
                 else if (q.format === 'slider' || q.format === 'slider_steal') isCorrect = hasAns && Number(rawAns) === Number(q.sliderAnswer);
                 else if (q.format === 'order') isCorrect = Array.isArray(rawAns) && JSON.stringify(rawAns) === JSON.stringify(q.orderItems||[]);
                 else if (q.format === 'map_pin') {
-                    const tLat = Number(q.lat ?? 52.1326), tLng = Number(q.lng ?? 5.2913);
-                    correctText = `${tLat.toFixed(4)}, ${tLng.toFixed(4)}`;
+                    const tLat = Number(q.lat ?? 52.1326), tLng = Number(q.lng ?? 5.2913); correctText = `${tLat.toFixed(4)}, ${tLng.toFixed(4)}`;
                     const c = this.parseLatLng(rawAns);
-                    if (c) {
-                        const distKm = this.haversineKm(c.lat, c.lng, tLat, tLng);
-                        const distLabel = distKm < 10 ? `${distKm.toFixed(1)} km` : `${Math.round(distKm)} km`;
-                        if (q.mapMode !== 'closest') isCorrect = distKm <= Number(q.radiusKm ?? 25);
-                        mapDistNote = `<div class="text-sm font-bold text-sky-900 bg-sky-100 border-2 border-gray-900 rounded-xl px-3 py-2 font-num">Afstand tot juiste plek: ${distLabel}</div>`;
-                    }
+                    if (c) { const distKm = this.haversineKm(c.lat, c.lng, tLat, tLng); const distLabel = distKm < 10 ? `${distKm.toFixed(1)} km` : `${Math.round(distKm)} km`; if (q.mapMode !== 'closest') isCorrect = distKm <= Number(q.radiusKm ?? 25); mapDistNote = `<div class="text-sm font-bold text-sky-900 bg-sky-100 border-2 border-gray-900 rounded-xl px-3 py-2 font-num">Afstand tot juiste plek: ${distLabel}</div>`; }
                 }
-
                 let mcButtonsHtml = '';
-                if (q.format === 'mc' || q.format === 'speed_round') {
-                    const correctIdx = Number(q.correctIndex) || 0;
-                    const correctOpt = String((q.options || [])[correctIdx] || '').trim().toLowerCase();
-                    mcButtonsHtml = `<div class="grid gap-2">${(q.options || []).map((o, i) => {
-                        const optStr = String(o || '').trim();
-                        const isRight = i === correctIdx;
-                        const isPicked = hasAns && optStr.toLowerCase() === myAnsStr.toLowerCase();
-                        let cls = 'bg-white text-gray-900 border-gray-900 opacity-80';
-                        if (isRight) cls = 'bg-emerald-300 text-gray-900 border-gray-900 shadow-[3px_3px_0_#111827]';
-                        else if (isPicked && optStr.toLowerCase() !== correctOpt) cls = 'bg-rose-500 text-white border-gray-900 shadow-[3px_3px_0_#111827]';
-                        return `<div class="p-3 rounded-xl border-2 font-show text-xl ${cls}">${['A','B','C','D'][i]}. ${this.escapeHtml(optStr)}</div>`;
-                    }).join('')}</div>`;
+                if (q.format === 'mc' || q.format === 'speed_round' || q.format === 'horse_race') {
+                    const correctIdx = Number(q.correctIndex) || 0; const correctOpt = String((q.options || [])[correctIdx] || '').trim().toLowerCase();
+                    mcButtonsHtml = `<div class="grid gap-2">${(q.options || []).map((o, i) => { const optStr = String(o || '').trim(); const isRight = i === correctIdx; const isPicked = hasAns && optStr.toLowerCase() === myAnsStr.toLowerCase(); let cls = 'bg-white text-gray-900 border-gray-900 opacity-80'; if (isRight) cls = 'bg-emerald-300 text-gray-900 border-gray-900 shadow-[3px_3px_0_#111827]'; else if (isPicked && optStr.toLowerCase() !== correctOpt) cls = 'bg-rose-500 text-white border-gray-900 shadow-[3px_3px_0_#111827]'; return `<div class="p-3 rounded-xl border-2 font-show text-xl ${cls}">${['A','B','C','D'][i]}. ${this.escapeHtml(optStr)}</div>`; }).join('')}</div>`;
                 }
-
                 let stealHtml = '';
                 if (q.format === 'slider_steal') {
                     const canSteal = this._stealEligiblePlayerId === this.playerId && !stealUsed && !this._stealSelectedVictimId;
@@ -1750,155 +1749,36 @@
                         setTimeout(() => this.sendPlayerSync(), 400);
                     }
                 }
-
                 const openNote = (q.format === 'open' && !q.correctAnswer)
                     ? '<div class="text-xs font-bold text-purple-900 bg-purple-100 border-2 border-gray-900 rounded-xl px-3 py-2">De host beoordeelt open antwoorden live.</div>'
                     : '';
-
-                box.innerHTML = `<div class="space-y-4">
-                    <h3 class="font-show text-3xl">${this.escapeHtml(q.text)}</h3>
-                    <div class="bg-emerald-100 border-4 border-gray-900 rounded-2xl p-4"><div class="text-xs font-bold uppercase">Juiste antwoord</div><div class="font-show text-3xl">${this.escapeHtml(correctText)}</div></div>
-                    <div class="border-4 border-gray-900 rounded-2xl p-4 ${isCorrect === false ? 'bg-rose-500 text-white' : (isCorrect === true ? 'bg-emerald-200' : 'bg-white')}"><div class="text-xs font-bold uppercase">Jouw antwoord</div><div class="font-show text-2xl">${this.escapeHtml(myAnsStr)}</div></div>
-                    ${mapDistNote}
-                    ${openNote}
-                    ${mcButtonsHtml}
-                    ${stealHtml}
-                </div>`;
+                const raceHtml = (q.format === 'horse_race' || this._raceState?.finished) ? this.renderRaceTrackHtml(false) : '';
+                box.innerHTML = `<div class="space-y-4"><h3 class="font-show text-3xl">${this.escapeHtml(q.text)}</h3><div class="bg-emerald-100 border-4 border-gray-900 rounded-2xl p-4"><div class="text-xs font-bold uppercase">Juiste antwoord</div><div class="font-show text-3xl">${this.escapeHtml(correctText)}</div></div><div class="border-4 border-gray-900 rounded-2xl p-4 ${isCorrect === false ? 'bg-rose-500 text-white' : (isCorrect === true ? 'bg-emerald-200' : 'bg-white')}"><div class="text-xs font-bold uppercase">Jouw antwoord</div><div class="font-show text-2xl">${this.escapeHtml(myAnsStr)}</div></div>${mapDistNote}${openNote}${mcButtonsHtml}${stealHtml}${raceHtml}</div>`;
             },
             moveOrderItem(from, to) { if (to < 0 || to >= this._playerOrderList.length) return; const [x] = this._playerOrderList.splice(from, 1); this._playerOrderList.splice(to, 0, x); this.renderOrderListDom(); },
-            renderOrderListDom() {
-                document.getElementById('pg-order-list').innerHTML = this._playerOrderList.map((item, i) => `<div draggable="true" ondragstart="app._dragOrderIdx=${i}" ondragover="event.preventDefault()" ondrop="app.moveOrderItem(app._dragOrderIdx,${i})" class="flex items-center justify-between bg-yellow-100 border-2 border-gray-900 rounded-xl px-3.5 py-3"><span class="font-bold"><span class="font-num mr-2">${i+1}.</span>${this.escapeHtml(item)}</span><div class="flex gap-1"><button type="button" onclick="app.moveOrderItem(${i},${i-1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-up"></i></button><button type="button" onclick="app.moveOrderItem(${i},${i+1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-down"></i></button></div></div>`).join('');
-            },
+            renderOrderListDom() { document.getElementById('pg-order-list').innerHTML = this._playerOrderList.map((item, i) => `<div draggable="true" ondragstart="app._dragOrderIdx=${i}" ondragover="event.preventDefault()" ondrop="app.moveOrderItem(app._dragOrderIdx,${i})" class="flex items-center justify-between bg-yellow-100 border-2 border-gray-900 rounded-xl px-3.5 py-3"><span class="font-bold"><span class="font-num mr-2">${i+1}.</span>${this.escapeHtml(item)}</span><div class="flex gap-1"><button type="button" onclick="app.moveOrderItem(${i},${i-1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-up"></i></button><button type="button" onclick="app.moveOrderItem(${i},${i+1})" class="px-2 py-1 rounded border-2 border-gray-900 bg-white text-xs"><i class="fa-solid fa-arrow-down"></i></button></div></div>`).join(''); },
             renderPlayerQuestion(q) {
                 clearInterval(this._playerTimerInterval); this._playerTimedOut = false;
                 const badge = document.getElementById('pg-timer-badge');
-                if (q.timerEnabled) {
-                    let t = Math.max(5, Number(q.timerSec) || 30); badge.textContent = `${t}s`; badge.classList.remove('hidden');
-                    this._playerTimerInterval = setInterval(() => { t--; badge.textContent = `${Math.max(0, t)}s`; if (t <= 0) { clearInterval(this._playerTimerInterval); this._playerTimedOut = true; document.querySelectorAll('#pg-content button, #pg-content input').forEach(el => el.disabled = true); } }, 1000);
-                } else badge?.classList.add('hidden');
-
-                const box = document.getElementById('pg-content');
-                const mediaHtml = this.renderMediaPlayerHtml(q);
-                let inputHtml = '';
-                if (q.format === 'mc' || q.format === 'speed_round') {
-                    this._mcOptionMap = (q.options || []).map(o => String(o ?? ''));
-                    inputHtml = `<div class="grid gap-3">${this._mcOptionMap.map((o, i) => `<button onclick="app.submitMcOption(${i})" class="btn-3d btn-amber w-full py-4 px-4 text-left text-xl">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</button>`).join('')}</div>`;
-                } else if (q.format === 'slider' || q.format === 'slider_steal') {
-                    const min = q.sliderMin ?? 0, max = q.sliderMax ?? 100, step = q.sliderStep ?? 1, mid = Math.round((min + max) / 2);
-                    inputHtml = `<div class="space-y-4"><div class="text-center font-num text-5xl text-orange-600" id="pg-sl-val">${mid}</div><input id="pg-sl-input" type="range" min="${min}" max="${max}" step="${step}" value="${mid}" oninput="document.getElementById('pg-sl-val').textContent=this.value" class="w-full accent-orange-500"><button onclick="app.submitPlayerAnswer(Number(document.getElementById('pg-sl-input').value))" class="btn-3d btn-teal w-full py-3 text-xl">Bevestig getal</button></div>`;
-                } else if (q.format === 'order') {
-                    this._playerOrderList = [...(q.orderItems || [])].sort(() => Math.random() - 0.5);
-                    inputHtml = `<div id="pg-order-list" class="space-y-2"></div><button onclick="app.submitPlayerAnswer(app._playerOrderList)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Bevestig volgorde</button>`;
-                } else if (q.format === 'map_pin') {
-                    inputHtml = `<div class="space-y-3"><div id="player-map" class="relative z-0 isolate overflow-hidden w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100"></div><div id="pg-map-coords" class="text-center text-xs font-bold font-num">Nog geen speld geplaatst</div><button id="pg-map-submit" onclick="app.submitPlayerMapPin()" disabled class="btn-3d btn-teal w-full py-3 text-xl opacity-50 cursor-not-allowed">Bevestig speld</button></div>`;
-                } else {
-                    inputHtml = `<input id="pg-open-input" type="text" placeholder="Typ je antwoord..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 font-bold"><button onclick="app.submitPlayerAnswer(document.getElementById('pg-open-input').value)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Verstuur antwoord</button>`;
-                }
+                if (q.timerEnabled) { let t = Math.max(5, Number(q.timerSec) || 30); badge.textContent = `${t}s`; badge.classList.remove('hidden'); this._playerTimerInterval = setInterval(() => { t--; badge.textContent = `${Math.max(0, t)}s`; if (t <= 0) { clearInterval(this._playerTimerInterval); this._playerTimedOut = true; document.querySelectorAll('#pg-content button, #pg-content input').forEach(el => el.disabled = true); } }, 1000); } else badge?.classList.add('hidden');
+                const box = document.getElementById('pg-content'); const mediaHtml = this.renderMediaPlayerHtml(q); let inputHtml = '';
+                if (q.format === 'mc' || q.format === 'speed_round' || q.format === 'horse_race') { this._mcOptionMap = (q.options || []).map(o => String(o ?? '')); inputHtml = `<div class="grid gap-3">${this._mcOptionMap.map((o, i) => `<button onclick="app.submitMcOption(${i})" class="btn-3d btn-amber w-full py-4 px-4 text-left text-xl">${['A','B','C','D'][i]}. ${this.escapeHtml(o)}</button>`).join('')}</div>`; }
+                else if (q.format === 'slider' || q.format === 'slider_steal') { const min = q.sliderMin ?? 0, max = q.sliderMax ?? 100, step = q.sliderStep ?? 1, mid = Math.round((min + max) / 2); inputHtml = `<div class="space-y-4"><div class="text-center font-num text-5xl text-orange-600" id="pg-sl-val">${mid}</div><input id="pg-sl-input" type="range" min="${min}" max="${max}" step="${step}" value="${mid}" oninput="document.getElementById('pg-sl-val').textContent=this.value" class="w-full accent-orange-500"><button onclick="app.submitPlayerAnswer(Number(document.getElementById('pg-sl-input').value))" class="btn-3d btn-teal w-full py-3 text-xl">Bevestig getal</button></div>`; }
+                else if (q.format === 'order') { this._playerOrderList = [...(q.orderItems || [])].sort(() => Math.random() - 0.5); inputHtml = `<div id="pg-order-list" class="space-y-2"></div><button onclick="app.submitPlayerAnswer(app._playerOrderList)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Bevestig volgorde</button>`; }
+                else if (q.format === 'map_pin') { inputHtml = `<div class="space-y-3"><div id="player-map" class="relative z-0 isolate overflow-hidden w-full h-72 rounded-2xl border-2 border-gray-900 bg-sky-100"></div><div id="pg-map-coords" class="text-center text-xs font-bold font-num">Nog geen speld geplaatst</div><button id="pg-map-submit" onclick="app.submitPlayerMapPin()" disabled class="btn-3d btn-teal w-full py-3 text-xl opacity-50 cursor-not-allowed">Bevestig speld</button></div>`; }
+                else { inputHtml = `<input id="pg-open-input" type="text" placeholder="Typ je antwoord..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-900 font-bold"><button onclick="app.submitPlayerAnswer(document.getElementById('pg-open-input').value)" class="btn-3d btn-teal w-full py-3 text-xl mt-3">Verstuur antwoord</button>`; }
                 box.innerHTML = `<div class="space-y-4"><h3 class="font-show text-3xl">${this.escapeHtml(q.text)}</h3>${mediaHtml}${inputHtml}</div>`;
-                if (q.format === 'order') this.renderOrderListDom();
-                if (q.format === 'map_pin') setTimeout(() => this.initPlayerMap(), 80);
+                if (q.format === 'order') this.renderOrderListDom(); if (q.format === 'map_pin') setTimeout(() => this.initPlayerMap(), 80);
             },
-            createNoLabelTileLayer(map) {
-                const container = map.getContainer();
-                if (container) container.style.backgroundColor = '#dbeafe';
-                fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-                    .then(res => res.ok ? res.json() : Promise.reject())
-                    .then(data => L.geoJSON(data, { style: { fillColor: '#e5e7eb', fillOpacity: 1, color: '#6b7280', weight: 1.2 }, interactive: false }).addTo(map))
-                    .catch(() => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map));
-            },
-            initMapForPrefix(prefix, lat = 52.1326, lng = 5.2913) {
-                const el = document.getElementById(`${prefix}-map`); if (!el || typeof L === 'undefined') return;
-                if (this._prefixMaps[prefix]) { try { this._prefixMaps[prefix].map.remove(); } catch (e) {} }
-                const map = L.map(el, { zoomControl: false }).setView([lat, lng], 7);
-                this.createNoLabelTileLayer(map);
-                const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                const rad = Number(document.getElementById(`${prefix}-rad`)?.value) || 25;
-                const circle = L.circle([lat, lng], { radius: rad * 1000, color: '#10b981', fillOpacity: 0.2 }).addTo(map);
-                const setCoords = p => {
-                    const latEl = document.getElementById(`${prefix}-lat`); const lngEl = document.getElementById(`${prefix}-lng`);
-                    if (latEl) latEl.value = p.lat.toFixed(4); if (lngEl) lngEl.value = p.lng.toFixed(4);
-                    circle.setLatLng(p);
-                };
-                marker.on('dragend', () => setCoords(marker.getLatLng()));
-                map.on('click', e => { marker.setLatLng(e.latlng); setCoords(e.latlng); });
-                this._prefixMaps[prefix] = { map, marker, circle };
-                this.syncMapFromPrefix(prefix);
-                setTimeout(() => map.invalidateSize(), 200);
-            },
-            syncMapFromPrefix(prefix) {
-                const entry = this._prefixMaps?.[prefix]; if (!entry) return;
-                const lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326, lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913;
-                const rad = Number(document.getElementById(`${prefix}-rad`)?.value) || 25, mode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius';
-                entry.marker.setLatLng([lat, lng]); entry.circle.setLatLng([lat, lng]); entry.circle.setRadius(mode === 'radius' ? rad * 1000 : 0);
-            },
-            async searchMapLocation(prefix) {
-                const q = (document.getElementById(`${prefix}-map-search`)?.value || '').trim();
-                const st = document.getElementById(`${prefix}-map-search-status`);
-                if (!q) return;
-                if (st) { st.textContent = 'Zoeken...'; st.classList.remove('hidden'); }
-                try {
-                    const data = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`)).json();
-                    if (!data?.length) return;
-                    const lat = Number(data[0].lat), lng = Number(data[0].lon);
-                    document.getElementById(`${prefix}-lat`).value = lat.toFixed(4); document.getElementById(`${prefix}-lng`).value = lng.toFixed(4);
-                    this.syncMapFromPrefix(prefix); this._prefixMaps?.[prefix]?.map.setView([lat, lng], 8);
-                    if (st) st.textContent = `Gevonden: ${data[0].display_name}`;
-                } catch (e) {}
-            },
-            initPlayerMap() {
-                const el = document.getElementById('player-map'); if (!el || typeof L === 'undefined') return;
-                if (this.playerMap) { this.playerMap.remove(); this.playerMap = null; }
-                this.playerMarker = null;
-                this.playerMap = L.map(el, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
-                this.createNoLabelTileLayer(this.playerMap);
-                const upd = latlng => {
-                    const c = document.getElementById('pg-map-coords'); const b = document.getElementById('pg-map-submit');
-                    if (c) c.textContent = `Gekozen plek: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`;
-                    if (b) { b.disabled = false; b.classList.remove('opacity-50', 'cursor-not-allowed'); }
-                };
-                this.playerMap.on('click', e => {
-                    if (!this.playerMarker) { this.playerMarker = L.marker(e.latlng, { draggable: true }).addTo(this.playerMap); this.playerMarker.on('dragend', () => upd(this.playerMarker.getLatLng())); }
-                    else this.playerMarker.setLatLng(e.latlng);
-                    upd(e.latlng);
-                });
-                setTimeout(() => this.playerMap?.invalidateSize(), 200);
-            },
+            createNoLabelTileLayer(map) { const container = map.getContainer(); if (container) container.style.backgroundColor = '#dbeafe'; fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json').then(res => res.ok ? res.json() : Promise.reject()).then(data => L.geoJSON(data, { style: { fillColor: '#e5e7eb', fillOpacity: 1, color: '#6b7280', weight: 1.2 }, interactive: false }).addTo(map)).catch(() => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map)); },
+            initMapForPrefix(prefix, lat = 52.1326, lng = 5.2913) { const el = document.getElementById(`${prefix}-map`); if (!el || typeof L === 'undefined') return; if (this._prefixMaps[prefix]) { try { this._prefixMaps[prefix].map.remove(); } catch (e) {} } const map = L.map(el, { zoomControl: false }).setView([lat, lng], 7); this.createNoLabelTileLayer(map); const marker = L.marker([lat, lng], { draggable: true }).addTo(map); const rad = Number(document.getElementById(`${prefix}-rad`)?.value) || 25; const circle = L.circle([lat, lng], { radius: rad * 1000, color: '#10b981', fillOpacity: 0.2 }).addTo(map); const setCoords = p => { const latEl = document.getElementById(`${prefix}-lat`); const lngEl = document.getElementById(`${prefix}-lng`); if (latEl) latEl.value = p.lat.toFixed(4); if (lngEl) lngEl.value = p.lng.toFixed(4); circle.setLatLng(p); }; marker.on('dragend', () => setCoords(marker.getLatLng())); map.on('click', e => { marker.setLatLng(e.latlng); setCoords(e.latlng); }); this._prefixMaps[prefix] = { map, marker, circle }; this.syncMapFromPrefix(prefix); setTimeout(() => map.invalidateSize(), 200); },
+            syncMapFromPrefix(prefix) { const entry = this._prefixMaps?.[prefix]; if (!entry) return; const lat = Number(document.getElementById(`${prefix}-lat`)?.value) || 52.1326, lng = Number(document.getElementById(`${prefix}-lng`)?.value) || 5.2913; const rad = Number(document.getElementById(`${prefix}-rad`)?.value) || 25, mode = document.getElementById(`${prefix}-mapmode`)?.value || 'radius'; entry.marker.setLatLng([lat, lng]); entry.circle.setLatLng([lat, lng]); entry.circle.setRadius(mode === 'radius' ? rad * 1000 : 0); },
+            async searchMapLocation(prefix) { const q = (document.getElementById(`${prefix}-map-search`)?.value || '').trim(); const st = document.getElementById(`${prefix}-map-search-status`); if (!q) return; if (st) { st.textContent = 'Zoeken...'; st.classList.remove('hidden'); } try { const data = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`)).json(); if (!data?.length) return; const lat = Number(data[0].lat), lng = Number(data[0].lon); document.getElementById(`${prefix}-lat`).value = lat.toFixed(4); document.getElementById(`${prefix}-lng`).value = lng.toFixed(4); this.syncMapFromPrefix(prefix); this._prefixMaps?.[prefix]?.map.setView([lat, lng], 8); if (st) st.textContent = `Gevonden: ${data[0].display_name}`; } catch (e) {} },
+            initPlayerMap() { const el = document.getElementById('player-map'); if (!el || typeof L === 'undefined') return; if (this.playerMap) { this.playerMap.remove(); this.playerMap = null; } this.playerMarker = null; this.playerMap = L.map(el, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2); this.createNoLabelTileLayer(this.playerMap); const upd = latlng => { const c = document.getElementById('pg-map-coords'); const b = document.getElementById('pg-map-submit'); if (c) c.textContent = `Gekozen plek: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`; if (b) { b.disabled = false; b.classList.remove('opacity-50', 'cursor-not-allowed'); } }; this.playerMap.on('click', e => { if (!this.playerMarker) { this.playerMarker = L.marker(e.latlng, { draggable: true }).addTo(this.playerMap); this.playerMarker.on('dragend', () => upd(this.playerMarker.getLatLng())); } else this.playerMarker.setLatLng(e.latlng); upd(e.latlng); }); setTimeout(() => this.playerMap?.invalidateSize(), 200); },
             submitPlayerMapPin() { if (!this.playerMarker) return; const p = this.playerMarker.getLatLng(); this.submitPlayerAnswer(`${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`); },
             parseLatLng(val) { if (!val) return null; const parts = String(val).split(',').map(s => Number(s.trim())); return (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) ? { lat: parts[0], lng: parts[1] } : null; },
-            haversineKm(lat1, lng1, lat2, lng2) {
-                const R = 6371, toRad = d => (d * Math.PI) / 180;
-                const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
-                const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-            },
-            initHostRevealMap(q) {
-                const el = document.getElementById('hg-reveal-map'); if (!el || typeof L === 'undefined') return;
-                if (this.hostRevealMap) { this.hostRevealMap.remove(); this.hostRevealMap = null; }
-                const targetLat = Number(q?.lat ?? 52.1326), targetLng = Number(q?.lng ?? 5.2913);
-                const map = L.map(el, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2);
-                this.hostRevealMap = map; this.createNoLabelTileLayer(map);
-                const overlayLayer = L.layerGroup().addTo(map);
-                if (this.answerRevealed) {
-                    const bounds = L.latLngBounds([[targetLat, targetLng]]);
-                    if (q?.mapMode !== 'closest') L.circle([targetLat, targetLng], { radius: (Number(q?.radiusKm) || 25) * 1000, color: '#10b981', fillColor: '#10b981', fillOpacity: 0.18, weight: 2 }).addTo(overlayLayer);
-                    const targetIcon = L.divIcon({ className: '', html: `<div style="width:20px;height:20px;border-radius:9999px;background:#10b981;border:3px solid #111827;"></div>`, iconSize: [20, 20], iconAnchor: [10, 10] });
-                    L.marker([targetLat, targetLng], { icon: targetIcon }).addTo(overlayLayer).bindTooltip('Juiste plek', { permanent: true, direction: 'top', offset: [0, -10] });
-                    const colors = ['#f97316', '#3b82f6', '#ec4899', '#8b5cf6', '#eab308', '#ef4444'];
-                    this.players.forEach((p, idx) => {
-                        const c = this.parseLatLng(p.answer); if (!c) return;
-                        const color = this.getPlayerColor(p, idx) || colors[idx % colors.length];
-                        const distKm = this.haversineKm(c.lat, c.lng, targetLat, targetLng);
-                        const distLabel = distKm < 10 ? `${distKm.toFixed(1)} km` : `${Math.round(distKm)} km`;
-                        bounds.extend([c.lat, c.lng]);
-                        const line = L.polyline([[c.lat, c.lng], [targetLat, targetLng]], { color, weight: 3.5, opacity: 0.95, dashArray: '8 8' }).addTo(overlayLayer);
-                        line.bringToFront();
-                        const pinIcon = L.divIcon({ className: '', html: `<div style="width:16px;height:16px;border-radius:9999px;background:${color};border:2.5px solid #111827;"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] });
-                        L.marker([c.lat, c.lng], { icon: pinIcon }).addTo(overlayLayer).bindTooltip(`${this.escapeHtml(p.name)} (${distLabel})`, { permanent: true, direction: 'top', offset: [0, -8] });
-                    });
-                    if (bounds.isValid() && this.players.some(p => this.parseLatLng(p.answer))) map.fitBounds(bounds.pad(0.25), { maxZoom: 12 });
-                }
-                setTimeout(() => { overlayLayer.eachLayer(l => l.bringToFront && l.bringToFront()); map.invalidateSize(); }, 350);
-            },
+            haversineKm(lat1, lng1, lat2, lng2) { const R = 6371, toRad = d => (d * Math.PI) / 180; const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1); const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); },
+            initHostRevealMap(q) { const el = document.getElementById('hg-reveal-map'); if (!el || typeof L === 'undefined') return; if (this.hostRevealMap) { this.hostRevealMap.remove(); this.hostRevealMap = null; } const targetLat = Number(q?.lat ?? 52.1326), targetLng = Number(q?.lng ?? 5.2913); const map = L.map(el, { zoomControl: false, worldCopyJump: true }).setView([20, 0], 2); this.hostRevealMap = map; this.createNoLabelTileLayer(map); const overlayLayer = L.layerGroup().addTo(map); if (this.answerRevealed) { const bounds = L.latLngBounds([[targetLat, targetLng]]); if (q?.mapMode !== 'closest') L.circle([targetLat, targetLng], { radius: (Number(q?.radiusKm) || 25) * 1000, color: '#10b981', fillColor: '#10b981', fillOpacity: 0.18, weight: 2 }).addTo(overlayLayer); const targetIcon = L.divIcon({ className: '', html: `<div style="width:20px;height:20px;border-radius:9999px;background:#10b981;border:3px solid #111827;"></div>`, iconSize: [20, 20], iconAnchor: [10, 10] }); L.marker([targetLat, targetLng], { icon: targetIcon }).addTo(overlayLayer).bindTooltip('Juiste plek', { permanent: true, direction: 'top', offset: [0, -10] }); const colors = ['#f97316', '#3b82f6', '#ec4899', '#8b5cf6', '#eab308', '#ef4444']; this.players.forEach((p, idx) => { const c = this.parseLatLng(p.answer); if (!c) return; const color = this.getPlayerColor(p, idx) || colors[idx % colors.length]; const distKm = this.haversineKm(c.lat, c.lng, targetLat, targetLng); const distLabel = distKm < 10 ? `${distKm.toFixed(1)} km` : `${Math.round(distKm)} km`; bounds.extend([c.lat, c.lng]); const line = L.polyline([[c.lat, c.lng], [targetLat, targetLng]], { color, weight: 3.5, opacity: 0.95, dashArray: '8 8' }).addTo(overlayLayer); line.bringToFront(); const pinIcon = L.divIcon({ className: '', html: `<div style="width:16px;height:16px;border-radius:9999px;background:${color};border:2.5px solid #111827;"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] }); L.marker([c.lat, c.lng], { icon: pinIcon }).addTo(overlayLayer).bindTooltip(`${this.escapeHtml(p.name)} (${distLabel})`, { permanent: true, direction: 'top', offset: [0, -8] }); }); if (bounds.isValid() && this.players.some(p => this.parseLatLng(p.answer))) map.fitBounds(bounds.pad(0.25), { maxZoom: 12 }); } setTimeout(() => { overlayLayer.eachLayer(l => l.bringToFront && l.bringToFront()); map.invalidateSize(); }, 350); },
             escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s])); }
         };
         window.addEventListener('DOMContentLoaded', () => app.init());
