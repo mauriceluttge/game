@@ -157,22 +157,25 @@
     <!-- Header -->
     <header class="sticky top-0 z-30 bg-yellow-300/95 backdrop-blur-md border-b-4 border-gray-900 px-3 sm:px-4 py-2.5 sm:py-3">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
-            <button onclick="app.showView('home')" class="flex items-center gap-2 text-left group self-start overflow-visible">
+            <button onclick="app.showView('home')" class="flex items-center justify-center sm:justify-start gap-2 text-left group mx-auto sm:mx-0 sm:self-center overflow-hidden rounded-xl h-16 sm:h-14 w-64 sm:w-56 shrink-0">
                 <img src="logo%20best%20awnser.png"
                      alt="best awnser"
-                     class="h-14 sm:h-16 w-auto max-w-none object-contain object-left shrink-0 scale-[2.6] sm:scale-[3.1] origin-left translate-x-1 group-hover:scale-[2.7] sm:group-hover:scale-[3.2] transition">
+                     class="w-full h-full object-cover object-center scale-[2.35] sm:scale-[2.1] group-hover:scale-[2.45] sm:group-hover:scale-[2.2] transition">
             </button>
-            <div class="flex items-stretch gap-1.5 sm:gap-2 w-full sm:w-auto">
-                <button onclick="app.showView('home')" class="btn-3d btn-amber flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <div class="grid grid-cols-4 gap-1.5 sm:flex sm:items-stretch sm:gap-2 w-full sm:w-auto">
+                <button onclick="app.showView('home')" class="btn-3d btn-amber sm:w-40 h-10 sm:h-11 px-1 sm:px-2 text-[13px] sm:text-base flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-house"></i> <span>Home</span>
                 </button>
-                <button onclick="app.showView('dashboard')" class="btn-3d btn-violet flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base flex items-center justify-center whitespace-nowrap">
-                    Host Dashboard
+                <button onclick="app.showView('dashboard')" class="btn-3d btn-primary sm:w-40 h-10 sm:h-11 px-1 sm:px-2 text-[13px] sm:text-base flex items-center justify-center whitespace-nowrap">
+                    <span class="sm:hidden">Host</span>
+                    <span class="hidden sm:inline">Host Dashboard</span>
                 </button>
-                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base items-center justify-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-play"></i> <span>Hervat Live</span>
+                <button id="header-resume-btn" onclick="app.resumeLiveSession()" class="hidden btn-3d btn-green sm:w-40 h-10 sm:h-11 px-1 sm:px-2 text-[13px] sm:text-base items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-play"></i>
+                    <span class="sm:hidden">Live</span>
+                    <span class="hidden sm:inline">Hervat Live</span>
                 </button>
-                <button onclick="app.showView('player-join')" class="btn-3d btn-teal flex-1 sm:flex-none sm:w-40 h-10 sm:h-11 px-2 text-sm sm:text-base flex items-center justify-center whitespace-nowrap">
+                <button onclick="app.showView('player-join')" class="btn-3d btn-teal sm:w-40 h-10 sm:h-11 px-1 sm:px-2 text-[13px] sm:text-base flex items-center justify-center whitespace-nowrap">
                     Deelnemen
                 </button>
             </div>
